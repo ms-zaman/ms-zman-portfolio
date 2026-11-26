@@ -1,0 +1,177 @@
+---
+/**
+ * 04 #expertise "Expertise" (neon amber). A wide frame for the 'expertise'
+ * sculpture (six forms in a row, one per area), then the six areas as
+ * exhibit labels, then the toolkit grouped by label, WordPress first.
+ * Every fact comes from content.ts.
+ */
+import { expertise, toolkit } from './content';
+import { SHOT_IDS } from '../../studio/contract';
+
+const shotNo = SHOT_IDS.indexOf('expertise') + 1;
+---
+<section id="expertise" class="room methods" style="--neon: var(--neon-amber)" aria-labelledby="expertise-title">
+  <div class="wrap">
+    <header class="room-head settle">
+      <span class="no">04</span>
+      <h2 id="expertise-title"><em>Expertise</em></h2>
+      <span class="note">Six areas, one toolkit</span>
+      <p class="lede">Six areas of work, each shown with the <em>projects</em> where you can see it in use.</p>
+    </header>
+
+    <div class="frame" data-shot="expertise">
+      <img class="frame-poster" src="/studio/posters/expertise.avif" alt="" loading="lazy" decoding="async" width="1800" height="600" />
+      <span class="frame-caption" aria-hidden="true">No. {shotNo}, six forms in a row, one per area, left to right</span>
+    </div>
+
+    <ol class="m-grid" aria-label="Areas of expertise">
+      {expertise.map((m, i) => (
+        <li class="m settle" style={`transition-delay: ${(i % 3) * 90}ms`}>
+          <span class="m-no label">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="m-t">{m.t}</h3>
+          <p class="m-d">{m.d}</p>
+          <p class="m-seen"><span class="label">Seen in</span> <span class="m-p">{m.p}</span></p>
+        </li>
+      ))}
+    </ol>
+
+    <div class="kit settle">
+      <div class="kit-head">
+        <span class="label">Toolkit</span>
+        <h3 id="toolkit-title" class="kit-title">What I <em>reach for</em></h3>
+      </div>
+      <dl class="kit-list">
+        {toolkit.map(([group, items], gi) => (
+          <div class:list={['kit-row', { first: gi === 0 }]}>
+            <dt class="label">{group}</dt>
+            <dd><ul>{items.map((t) => <li>{t}</li>)}</ul></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .methods .frame {
+    aspect-ratio: 3 / 1;
+    margin-bottom: clamp(88px, 9vw, 136px);
+  }
+  @media (max-width: 760px) {
+    .methods .frame { aspect-ratio: 4 / 3; }
+  }
+
+  /* Six exhibit labels. Subgrid keeps index, title, text and "Seen in" on
+     shared rows, so the labels line up across each row. */
+  .m-grid {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(28px, 3.4vw, 56px);
+    row-gap: clamp(56px, 6vw, 88px);
+  }
+  .m {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+    row-gap: 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line-2);
+    position: relative;
+  }
+  .m::before {
+    content: '';
+    position: absolute; left: 0; top: -1px;
+    width: 32px; height: 1px;
+    background: var(--ink);
+    transition: width 0.6s var(--ease);
+  }
+  .m:hover::before { width: 100%; }
+  .m-no {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .m-no::after {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--neon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 28%, transparent);
+  }
+  .m-t {
+    margin: 22px 0 0;
+    font: 400 var(--step-2)/1.02 var(--f-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .m-d {
+    margin: 16px 0 0;
+    max-width: 38ch;
+    color: var(--ink-2);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .m-seen {
+    align-self: end;
+    margin: 22px 0 0;
+    padding-top: 14px;
+    border-top: 1px dotted var(--line-2);
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  }
+  .m-p {
+    font: italic 400 var(--step-1)/1.2 var(--f-display);
+    color: var(--ink);
+  }
+
+  @media (max-width: 1080px) {
+    .m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .m-grid { grid-template-columns: minmax(0, 1fr); row-gap: 48px; }
+  }
+
+  /* Toolkit: a quiet index, group label left, names set in the display face. */
+  .kit {
+    margin-top: clamp(112px, 12vw, 184px);
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 32px clamp(28px, 3.4vw, 56px);
+  }
+  .kit-head { display: grid; align-content: start; gap: 14px; }
+  .kit-title {
+    margin: 0;
+    font: 400 var(--step-3)/0.95 var(--f-display);
+    letter-spacing: -0.02em;
+  }
+  .kit-title em { font-style: italic; }
+  .kit-list { margin: 0; }
+  .kit-row {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 8px 24px;
+    align-items: baseline;
+    padding: 20px 0 22px;
+    border-top: 1px solid var(--line);
+  }
+  .kit-row:last-child { border-bottom: 1px solid var(--line); }
+  .kit-row dd { margin: 0; }
+  .kit-row ul { list-style: none; margin: 0; padding: 0; }
+  .kit-row li {
+    display: inline-block;
+    white-space: nowrap;
+    font: 400 var(--step-1)/1.45 var(--f-display);
+    color: var(--ink);
+  }
+  .kit-row li:not(:last-child)::after {
+    content: '·';
+    margin-inline: 0.5em;
+    color: var(--ink-3);
+  }
+  .kit-row.first li { font-size: var(--step-2); line-height: 1.25; }
+
+  @media (max-width: 900px) {
+    .kit { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .kit-row { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

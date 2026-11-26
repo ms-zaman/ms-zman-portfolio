@@ -1,35 +1,34 @@
 ---
 /**
- * Home (/) — Night Harbour. The harbour at night: a WebGPU sea in the hero,
- * the departures board of what shipped, four live products as buoys on one
- * current, then craft, expertise, lab, experience, gates and contact.
- * The blog/404 share the same tokens via BlogLayout.
+ * Home (/) — Studio (experiment branch exp/studio). A raymarched sculpture
+ * studio on one fixed typegpu-kit canvas; the camera dollies past one
+ * sculpture per section; the HTML is the wall text beside each piece.
  */
-import HarbourLayout from '../layouts/HarbourLayout.astro';
-import Nav from '../components/harbour/Nav.astro';
-import Hero from '../components/harbour/Hero.astro';
-import Departures from '../components/harbour/Departures.astro';
-import Work from '../components/harbour/Work.astro';
-import Craft from '../components/harbour/Craft.astro';
-import Expertise from '../components/harbour/Expertise.astro';
-import Lab from '../components/harbour/Lab.astro';
-import Experience from '../components/harbour/Experience.astro';
-import Gates from '../components/harbour/Gates.astro';
-import Contact from '../components/harbour/Contact.astro';
-import Footer from '../components/harbour/Footer.astro';
+import StudioLayout from '../layouts/StudioLayout.astro';
+import Nav from '../components/studio/Nav.astro';
+import Hero from '../components/studio/Hero.astro';
+import Work from '../components/studio/Work.astro';
+import Shipped from '../components/studio/Shipped.astro';
+import Craft from '../components/studio/Craft.astro';
+import Expertise from '../components/studio/Expertise.astro';
+import Notebook from '../components/studio/Notebook.astro';
+import Record from '../components/studio/Record.astro';
+import Protocol from '../components/studio/Protocol.astro';
+import Contact from '../components/studio/Contact.astro';
+import Footer from '../components/studio/Footer.astro';
 ---
-<HarbourLayout>
-  <Nav home />
-  <main>
+<StudioLayout>
+  <Nav />
+  <main id="content">
     <Hero />
-    <Departures />
     <Work />
+    <Shipped />
     <Craft />
     <Expertise />
-    <Lab />
-    <Experience />
-    <Gates />
+    <Notebook />
+    <Record />
+    <Protocol />
     <Contact />
   </main>
   <Footer />
-</HarbourLayout>
+</StudioLayout>

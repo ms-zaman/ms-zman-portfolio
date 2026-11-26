@@ -1,0 +1,306 @@
+---
+/**
+ * Studio nav. A fixed, nearly invisible bar over the studio; it stays clear
+ * at the top of the page and frosts as soon as content would slide under it
+ * (the hero's first line). Under 960px the links fold into
+ * a disclosure that opens a full screen sheet of the eight numbered rooms.
+ *
+ * Motion toggle protocol (for the renderer): the "Pause motion" buttons carry
+ * data-stage-toggle and aria-pressed and are shown only while
+ * body[data-stage="live"]. This script owns their state. When paused it sets
+ * body[data-motion="paused"] (removed when playing), remembers the choice in
+ * localStorage ('studio:motion'), and dispatches
+ *   window 'studio:motion'  CustomEvent<{ paused: boolean }>
+ * The renderer should read body.dataset.motion at mount and listen for the
+ * event; it should not bind click handlers on the buttons itself.
+ */
+import { person } from './content';
+
+const links = [
+  { href: '#work', label: 'Work' },
+  { href: '#shipped', label: 'Shipped' },
+  { href: '#expertise', label: 'Expertise' },
+  { href: '#lab', label: 'Notebook' },
+  { href: '#experience', label: 'Record' },
+  { href: '#contact', label: 'Contact' },
+];
+const rooms = [
+  { no: '01', href: '#work', label: 'Selected work' },
+  { no: '02', href: '#shipped', label: 'Shipped' },
+  { no: '03', href: '#craft', label: 'Also built' },
+  { no: '04', href: '#expertise', label: 'Expertise' },
+  { no: '05', href: '#lab', label: 'Notebook' },
+  { no: '06', href: '#experience', label: 'Record' },
+  { no: '07', href: '#process', label: 'How I ship' },
+  { no: '08', href: '#contact', label: 'Get in touch' },
+];
+---
+<header class="nav" data-nav>
+  <div class="bar">
+    <a class="brand" href="#top">{person.name}</a>
+
+    <nav class="links" aria-label="Sections">
+      <ul role="list">
+        {links.map((l) => <li><a href={l.href} data-spy={l.href.slice(1)}>{l.label}</a></li>)}
+        <li><a href="/blog">Blog</a></li>
+      </ul>
+    </nav>
+
+    <button class="motion" type="button" aria-pressed="false" data-stage-toggle>
+      <span class="glyph" aria-hidden="true"><i></i><i></i></span>
+      <span class="motion-label">Pause motion</span>
+    </button>
+    <div class="end">
+      <a class="btn cta" href="#contact">Get in touch</a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="studio-sheet" data-menu>
+        <span class="menu-word" data-menu-word>Menu</span>
+        <span class="bars" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sheet" id="studio-sheet" data-sheet>
+    <nav class="sheet-inner" aria-label="Sections">
+      <ol role="list" class="rooms">
+        {rooms.map((r, i) => (
+          <li style={`--i: ${i}`}>
+            <a href={r.href}><span class="no">{r.no}</span><span class="name">{r.label}</span></a>
+          </li>
+        ))}
+      </ol>
+      <div class="sheet-foot">
+        <a class="link" href="/blog">Blog</a>
+        <a class="link" href={person.resume}>Résumé (PDF)</a>
+        <button class="motion" type="button" aria-pressed="false" data-stage-toggle>
+          <span class="glyph" aria-hidden="true"><i></i><i></i></span>
+          <span class="motion-label">Pause motion</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<style>
+  header.nav { position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--nav-h); }
+  .bar {
+    position: relative; z-index: 2; height: var(--nav-h);
+    display: flex; align-items: center; gap: clamp(16px, 2.4vw, 36px);
+    width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter);
+  }
+  /* The frost lives on a full bleed layer so it spans the viewport, not just .bar. */
+  .nav::before {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: color-mix(in srgb, var(--studio) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    opacity: 0; transition: opacity 0.5s var(--ease);
+  }
+  .nav.frosted::before { opacity: 1; }
+
+  .brand {
+    font: 400 1.4rem/1 var(--f-display); letter-spacing: -0.01em; text-decoration: none; color: var(--ink);
+    white-space: nowrap; padding-block: 6px;
+  }
+
+  /* Links sit with the brand; the end cluster is anchored right, so the motion
+     toggle appearing (once the stage is live) shifts nothing. */
+  .links { flex: 1; min-width: 0; margin-inline-start: clamp(28px, 4.5vw, 72px); }
+  .links ul { display: flex; gap: clamp(14px, 1.7vw, 26px); margin: 0; padding: 0; list-style: none; }
+  .links a {
+    position: relative; display: inline-block; padding-block: 8px;
+    font: 500 0.84rem/1 var(--f-sans); letter-spacing: 0.01em; color: var(--ink-2); text-decoration: none;
+    transition: color 0.25s var(--ease);
+  }
+  .links a::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor;
+    transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease);
+  }
+  .links a:hover, .links a[aria-current] { color: var(--ink); }
+  .links a:hover::after, .links a[aria-current]::after { transform: scaleX(1); }
+
+  .end { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 20px); margin-inline-start: auto; }
+  .links + .motion { margin-inline-end: calc(-1 * clamp(4px, 1vw, 16px)); }
+
+  .motion {
+    display: none; align-items: center; gap: 8px; padding: 8px 2px; border: 0; background: none; cursor: pointer;
+    font: 500 0.74rem/1 var(--f-sans); letter-spacing: 0.04em; color: var(--ink-3);
+    transition: color 0.25s var(--ease);
+  }
+  :global(body[data-stage='live']) .motion { display: inline-flex; }
+  .motion:hover { color: var(--ink); }
+  .glyph { position: relative; display: inline-flex; gap: 2px; width: 8px; height: 9px; }
+  .glyph i { width: 3px; height: 100%; background: currentColor; border-radius: 1px; transition: transform 0.3s var(--ease), opacity 0.3s var(--ease); }
+  /* Paused: the two bars give way to a small play triangle. */
+  .glyph::after {
+    content: ''; position: absolute; left: 0; top: 0; width: 0; height: 0;
+    border-left: 8px solid currentColor; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent;
+    opacity: 0; transform: scale(0.6); transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
+  }
+  .motion[aria-pressed='true'] .glyph i { opacity: 0; transform: scaleY(0.4); }
+  .motion[aria-pressed='true'] .glyph::after { opacity: 1; transform: none; }
+  /* Pressed (motion paused): the label stays "Pause motion" (its name never changes), and the
+     button shows it is held down, a filled pill, as well as the glyph turning to play. */
+  .motion { border-radius: 999px; padding-inline: 10px; transition: color 0.25s var(--ease), background-color 0.25s var(--ease); }
+  .motion[aria-pressed='true'] { color: var(--studio); background: var(--ink); }
+  .motion[aria-pressed='true']:hover { color: var(--studio); }
+
+  @media (max-width: 1179.98px) {
+    .bar .motion-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .bar .motion { padding: 10px 6px; }
+  }
+  .cta { min-height: 40px; padding: 0 18px; font-size: 0.84rem; }
+
+  .menu {
+    display: none; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px 0 8px; border: 0; background: none; cursor: pointer;
+    font: 500 0.84rem/1 var(--f-sans); letter-spacing: 0.02em; color: var(--ink);
+  }
+  .bars { position: relative; display: block; width: 22px; height: 10px; }
+  .bars i { position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor; border-radius: 1px; transition: transform 0.45s var(--ease); }
+  .bars i:first-child { top: 0; }
+  .bars i:last-child { bottom: 0; }
+  .menu[aria-expanded='true'] .bars i:first-child { transform: translateY(4.25px) rotate(45deg); }
+  .menu[aria-expanded='true'] .bars i:last-child { transform: translateY(-4.25px) rotate(-45deg); }
+
+  /* ---------- The sheet (under 960px) ---------- */
+  .sheet {
+    position: fixed; inset: 0; z-index: 1; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--studio); visibility: hidden; opacity: 0;
+    transition: opacity 0.45s var(--ease), visibility 0s linear 0.45s;
+  }
+  .sheet.open { visibility: visible; opacity: 1; transition: opacity 0.45s var(--ease), visibility 0s; }
+  .sheet-inner {
+    min-height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    padding: calc(var(--nav-h) + clamp(16px, 4vh, 40px)) var(--gutter) max(28px, env(safe-area-inset-bottom));
+  }
+  .rooms { margin: 0; padding: 0; list-style: none; }
+  .rooms li { border-top: 1px solid var(--line); }
+  .rooms li:last-child { border-bottom: 1px solid var(--line); }
+  .rooms a {
+    display: flex; align-items: baseline; gap: clamp(14px, 3vw, 28px); padding-block: clamp(8px, 1.6vh, 14px);
+    text-decoration: none; color: var(--ink);
+  }
+  .rooms .no { flex: none; width: 2.4ch; font: 500 var(--step--1)/1 var(--f-sans); letter-spacing: 0.08em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .rooms .name { font: 400 clamp(2.4rem, 1.4rem + 5vw, 3.8rem)/1.02 var(--f-display); letter-spacing: -0.02em; }
+  .rooms a:hover .name, .rooms a:focus-visible .name { font-style: italic; }
+  .rooms li { transform: translateY(14px); opacity: 0; transition: transform 0.6s var(--ease), opacity 0.6s var(--ease); }
+  .sheet.open .rooms li { transform: none; opacity: 1; transition-delay: calc(0.04s * var(--i) + 0.06s); }
+  .sheet-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; font-size: var(--step-0); }
+  .sheet-foot .motion { font-size: 0.84rem; }
+
+  @media (max-width: 959.98px) {
+    .links, .cta { display: none; }
+    .bar .motion { display: none !important; }
+    .menu { display: inline-flex; }
+  }
+  @media (min-width: 960px) {
+    .sheet { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav::before, .sheet, .sheet.open, .rooms li, .sheet.open .rooms li, .bars i, .links a::after { transition: none; }
+    .rooms li { transform: none; }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+  if (nav) {
+    const menu = nav.querySelector<HTMLButtonElement>('[data-menu]')!;
+    const word = nav.querySelector<HTMLElement>('[data-menu-word]')!;
+    const sheet = nav.querySelector<HTMLElement>('[data-sheet]')!;
+    const root = document.documentElement;
+
+    /* Clear at the top of the page; frosted from the moment page content
+       would slide under the bar (the hero's first line), so text never runs
+       behind a transparent bar. */
+    const setFrost = (on: boolean) => nav.classList.toggle('frosted', on);
+    const first = ['#top .kicker', '#top h1', '#top .wrap'].map((q) => document.querySelector<HTMLElement>(q)).find(Boolean);
+    let edge = 0;
+    const measure = () => {
+      edge = first ? first.getBoundingClientRect().top + scrollY - nav.offsetHeight - 4 : innerHeight * 0.5;
+    };
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; setFrost(scrollY > edge); });
+    };
+    measure();
+    setFrost(scrollY > edge);
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', () => { measure(); onScroll(); }, { passive: true });
+
+    /* Mark the link of the room in view. */
+    const spies = new Map<string, HTMLAnchorElement>();
+    nav.querySelectorAll<HTMLAnchorElement>('a[data-spy]').forEach((a) => spies.set(a.dataset.spy!, a));
+    const watched = ['top', 'work', 'shipped', 'craft', 'expertise', 'lab', 'experience', 'process', 'contact']
+      .map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+    if ('IntersectionObserver' in window && watched.length) {
+      const spy = new IntersectionObserver((es) => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          const hit = spies.get(e.target.id);
+          // A room without its own link (the hero, Also built, How I ship) clears the mark, so the
+          // bar never names a room the reader is not in.
+          spies.forEach((a) => a.removeAttribute('aria-current'));
+          hit?.setAttribute('aria-current', 'location');
+        }
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      watched.forEach((el) => spy.observe(el));
+    }
+
+    /* Disclosure sheet. */
+    const outside = () => Array.from(document.body.children).filter((el) => el !== nav && !el.matches('canvas, script'));
+    const setOpen = (open: boolean, restoreFocus = true) => {
+      menu.setAttribute('aria-expanded', String(open));
+      word.textContent = open ? 'Close' : 'Menu';
+      sheet.classList.toggle('open', open);
+      root.style.overflow = open ? 'hidden' : '';
+      outside().forEach((el) => ((el as HTMLElement).inert = open));
+      if (open) sheet.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      else if (restoreFocus) menu.focus({ preventScroll: true });
+    };
+    const isOpen = () => menu.getAttribute('aria-expanded') === 'true';
+    menu.addEventListener('click', () => setOpen(!isOpen()));
+    sheet.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) setOpen(false, false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) { e.preventDefault(); setOpen(false); }
+    });
+    // Keep focus within the toggle and the sheet while open: Tab from the last item wraps to the
+    // toggle, Shift+Tab from the toggle to the last item (the rest of the page is inert).
+    const lastInSheet = () => {
+      const items = Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')).filter((el) => el.offsetParent !== null);
+      return items[items.length - 1];
+    };
+    nav.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !isOpen()) return;
+      const last = lastInSheet();
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); menu.focus(); }
+      else if (e.shiftKey && document.activeElement === menu && last) { e.preventDefault(); last.focus(); }
+    });
+    sheet.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (isOpen() && to && !nav.contains(to)) menu.focus();
+    });
+    matchMedia('(min-width: 960px)').addEventListener('change', (m) => { if (m.matches && isOpen()) setOpen(false, false); });
+
+    /* Pause motion. */
+    const toggles = nav.querySelectorAll<HTMLButtonElement>('[data-stage-toggle]');
+    const KEY = 'studio:motion';
+    const apply = (paused: boolean, announce: boolean) => {
+      toggles.forEach((b) => b.setAttribute('aria-pressed', String(paused)));
+      if (paused) document.body.dataset.motion = 'paused';
+      else delete document.body.dataset.motion;
+      if (announce) dispatchEvent(new CustomEvent('studio:motion', { detail: { paused } }));
+    };
+    let stored = false;
+    try { stored = localStorage.getItem(KEY) === 'paused'; } catch {}
+    apply(stored, stored);
+    toggles.forEach((b) => b.addEventListener('click', () => {
+      const paused = b.getAttribute('aria-pressed') !== 'true';
+      try { paused ? localStorage.setItem(KEY, 'paused') : localStorage.removeItem(KEY); } catch {}
+      apply(paused, true);
+    }));
+  }
+</script>

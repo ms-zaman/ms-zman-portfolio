@@ -1,0 +1,354 @@
+---
+/**
+ * 08 #contact, "Get in touch". The last room: the 'contact' frame (a square
+ * plate, the renderer composes the closing sculpture into it) beside the
+ * form on desktop, above it on mobile; then the direct lines as a ruled
+ * index, and one closing line in display italics.
+ *
+ * The form keeps the live site's Netlify mechanics exactly (see
+ * components/harbour/Contact.astro): form name "contact", POST,
+ * data-netlify, the bot-field honeypot, a hidden form-name, and the field
+ * names name / email / project_type / message, so submissions stay on the
+ * same keys. Without JS the native POST still delivers (Netlify's own
+ * success page); with JS it submits in place with a visible, announced
+ * result. While the visitor types, the studio light answers: a throttled
+ * `studio:pulse` event (strength 1), and strength 3 on a successful send.
+ * Every fact comes from content.ts.
+ */
+import { person, form } from './content';
+import { SHOT_IDS } from '../../studio/contract';
+const shotNo = SHOT_IDS.indexOf('contact') + 1;
+
+const waLabel = 'WhatsApp';
+const ghHandle = person.github.replace(/^https?:\/\/(www\.)?github\.com\//, '').replace(/\/$/, '');
+const liHandle = person.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//, '').replace(/\/$/, '');
+---
+<section class="room contact" id="contact" style="--neon: var(--neon-pink)" aria-labelledby="contact-title">
+  <div class="wrap">
+    <header class="room-head settle">
+      <span class="no">08</span>
+      <h2 id="contact-title">Get in <em>touch</em></h2>
+      <span class="note">{person.city} · {person.tz}</span>
+      <p class="lede">{person.status}. Send a few lines about the role or the project, and I will answer by email.</p>
+    </header>
+
+    <div class="layout">
+      <div class="plate">
+        <div class="frame" data-shot="contact" style="aspect-ratio: 1 / 1">
+          <img class="frame-poster" src="/studio/posters/contact.avif" alt="" loading="lazy" decoding="async" width="840" height="840" />
+          <span class="frame-caption" aria-hidden="true">No. {shotNo}, the closing piece, in pink light</span>
+        </div>
+      </div>
+
+      <form
+        class="form settle"
+        name={form.name}
+        method="POST"
+        data-netlify="true"
+        data-netlify-honeypot="bot-field"
+        data-contact-form
+        aria-labelledby="contact-title"
+      >
+        <input type="hidden" name="form-name" value={form.name} />
+        <p class="hp" aria-hidden="true">
+          <label>Leave this empty if you are human <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+        </p>
+
+        <p class="label intro">A note to {person.name}</p>
+
+        <div class="fields" data-fields>
+          <div class="pair">
+            <div class="field">
+              <label for="cf-name">Name</label>
+              <input id="cf-name" name="name" type="text" autocomplete="name" placeholder="Your name" required aria-describedby="cf-name-hint" />
+              <span class="hint" id="cf-name-hint">Please add your name.</span>
+            </div>
+            <div class="field">
+              <label for="cf-email">Email</label>
+              <input id="cf-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@company.com" required aria-describedby="cf-email-hint" />
+              <span class="hint" id="cf-email-hint">Please add an email I can reply to.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cf-type">Reason for reaching out</label>
+            <div class="select">
+              <select id="cf-type" name="project_type">
+                {form.reasons.map((r) => <option>{r}</option>)}
+              </select>
+              <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cf-message">Message</label>
+            <textarea id="cf-message" name="message" rows="5" placeholder="A few lines about the role or the project, the team and the stack" required aria-describedby="cf-message-hint"></textarea>
+            <span class="hint" id="cf-message-hint">Please add a few lines.</span>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary send" type="submit" data-send>
+              <span data-send-label>Send the note</span>
+              <svg class="arrow" viewBox="0 0 28 10" aria-hidden="true"><path d="M0 5h26M22 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+            </button>
+            <p class="or">or write to <a class="link" href={`mailto:${person.email}`}>{person.email}</a></p>
+          </div>
+        </div>
+
+        <p class="err" role="alert" data-err hidden>
+          That did not send. Please try again, or email <a class="link" href={`mailto:${person.email}`}>{person.email}</a>.
+        </p>
+        <div class="sent" role="status" tabindex="-1" data-sent hidden>
+          <p class="sent-title">Thank you, <em>it is on its way.</em></p>
+          <p class="sent-body">I will reply to the email you gave. Prefer email anyway? <a class="link" href={`mailto:${person.email}`}>{person.email}</a></p>
+        </div>
+      </form>
+    </div>
+
+    <div class="lines settle">
+      <div class="aside">
+        <p class="label" id="lines-title">Direct lines</p>
+        <p class="place">
+          <span>Based in {person.city}, {person.tz}</span>
+          <span>{person.coords}</span>
+          <span class="clock" data-clock hidden>Local time <span data-clock-time></span></span>
+        </p>
+      </div>
+      <ul role="list" aria-labelledby="lines-title">
+        <li>
+          <span class="k">Email</span>
+          <span class="v">
+            <a href={`mailto:${person.email}`}>{person.email}</a>
+            <button class="copy" type="button" data-copy={person.email} aria-describedby="copy-state">Copy</button>
+            <span class="sr-only" id="copy-state" aria-live="polite" data-copy-state></span>
+          </span>
+        </li>
+        <li>
+          <span class="k">Quick chat</span>
+          <span class="v"><a href={person.whatsapp} target="_blank" rel="noopener">{waLabel}<span class="sr-only"> (opens in a new tab)</span></a></span>
+        </li>
+        <li>
+          <span class="k">Code</span>
+          <span class="v"><a href={person.github} target="_blank" rel="noopener">GitHub · {ghHandle}<span class="sr-only"> (opens in a new tab)</span></a></span>
+        </li>
+        <li>
+          <span class="k">Connect</span>
+          <span class="v"><a href={person.linkedin} target="_blank" rel="noopener">LinkedIn · {liHandle}<span class="sr-only"> (opens in a new tab)</span></a></span>
+        </li>
+        <li>
+          <span class="k">Résumé</span>
+          <span class="v"><a href={person.resume}>Download the PDF</a></span>
+        </li>
+      </ul>
+    </div>
+
+    <p class="closing display settle">Tell me what you want to <em>ship.</em></p>
+  </div>
+</section>
+
+<style>
+  .contact { padding-bottom: clamp(72px, 9vw, 140px); }
+
+  /* ---------- Frame + form ---------- */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(64px, 10vw, 96px); }
+  .plate { padding-bottom: 36px; }
+  .plate .frame { width: min(100%, 420px); margin-inline: auto; }
+
+  .form { position: relative; display: grid; gap: 0; min-width: 0; }
+  .intro { margin: 0 0 28px; }
+  .fields { display: grid; gap: 30px; }
+  .fields[hidden] { display: none; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; }
+
+  .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; margin: 0; }
+
+  .field { display: grid; gap: 8px; min-width: 0; }
+  .field label { font: 600 0.72rem/1.3 var(--f-sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+
+  input, select, textarea {
+    width: 100%; margin: 0; padding: 10px 0 12px; border: 0; border-radius: 0;
+    border-bottom: 1px solid var(--ink-3); background: transparent; color: var(--ink);
+    font: 400 var(--step-1)/1.35 var(--f-sans); font-stretch: 100%;
+    transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    -webkit-appearance: none; appearance: none;
+  }
+  input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
+  textarea { min-height: 7.5lh; resize: vertical; field-sizing: content; max-height: 22rem; }
+  .studio input:focus-visible, .studio select:focus-visible, .studio textarea:focus-visible {
+    outline: none; border-radius: 0; border-bottom-color: var(--cobalt); box-shadow: 0 1px 0 0 var(--cobalt);
+  }
+
+  .select { position: relative; }
+  .select select { padding-right: 32px; cursor: pointer; }
+  .select svg { position: absolute; right: 4px; top: 50%; width: 12px; height: 8px; margin-top: -4px; color: var(--ink-2); pointer-events: none; }
+
+  /* Validation only after the visitor has had a go at a field. */
+  .hint { display: none; font: 500 var(--step--1)/1.35 var(--f-sans); color: var(--ink); }
+  .hint::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--clay); vertical-align: 0.1em; }
+  .field:has(:user-invalid) .hint { display: block; }
+  input:user-invalid, textarea:user-invalid { border-bottom-color: var(--clay); box-shadow: 0 1px 0 0 var(--clay); }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 10px; }
+  .send { gap: 14px; }
+  .send .arrow { width: 28px; height: 10px; transition: transform 0.45s var(--ease); }
+  .send:hover .arrow { transform: translateX(4px); }
+  .send:disabled { opacity: 0.6; cursor: progress; }
+  .or { margin: 0; font-size: var(--step--1); color: var(--ink-2); overflow-wrap: anywhere; }
+
+  .err { margin: 24px 0 0; padding-left: 16px; border-left: 2px solid var(--clay); font-size: var(--step--1); color: var(--ink); overflow-wrap: anywhere; }
+  .sent { padding: 8px 0 0 20px; border-left: 2px solid var(--neon); outline: none; }
+  .sent-title { margin: 0; font: 400 var(--step-3)/0.95 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
+  .sent-title em { font-style: italic; }
+  .sent-body { margin: 18px 0 0; max-width: 46ch; color: var(--ink-2); overflow-wrap: anywhere; }
+
+  /* ---------- Direct lines ---------- */
+  .lines { margin-top: clamp(80px, 10vw, 140px); }
+  .lines ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+  .lines li {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .k { font: 500 var(--step--1)/1.3 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em; }
+  .v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; min-width: 0; }
+  .v a {
+    font: 400 var(--step-2)/1.1 var(--f-display); letter-spacing: -0.01em; color: var(--ink);
+    text-decoration: none; overflow-wrap: anywhere;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.45s var(--ease), color 0.25s var(--ease);
+  }
+  .v a:hover { color: var(--cobalt); background-size: 100% 1px; }
+
+  .copy { display: none; }
+  :global(.js) .copy {
+    display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px;
+    font: 600 0.72rem/1 var(--f-sans); letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-2); background: transparent; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer;
+    transition: color 0.25s var(--ease), border-color 0.25s var(--ease), background-color 0.25s var(--ease);
+  }
+  :global(.js) .copy:hover { color: var(--ink); border-color: var(--ink); }
+  :global(.js) .copy[data-done] { color: var(--studio); background: var(--ink); border-color: var(--ink); }
+
+  .place { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 0; font: 500 var(--step--1)/1.5 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+  .place > span[hidden] { display: none; }
+  .aside { margin-bottom: 18px; }
+
+  /* ---------- Closing line ---------- */
+  .closing {
+    margin: clamp(96px, 12vw, 180px) 0 0; max-width: 14ch;
+    font-size: clamp(3rem, 12vw, 9.4rem); line-height: 0.9; letter-spacing: -0.035em; text-wrap: balance;
+  }
+  .closing em { font-style: italic; }
+
+  @media (min-width: 640px) {
+    .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+    .lines li { grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; gap: 24px; }
+  }
+
+  @media (min-width: 1024px) {
+    .layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+    .plate { grid-column: 1 / 6; position: sticky; top: calc(var(--nav-h) + 48px); }
+    .plate .frame { width: min(100%, 440px); margin-inline: 0; }
+    .form { grid-column: 7 / -1; padding-top: 8px; }
+
+    .lines { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+    .aside { grid-column: 1 / 6; margin: 0; padding-top: 22px; }
+    .place { margin-top: 18px; }
+    .lines ul { grid-column: 7 / -1; margin: 0; }
+    .lines li { grid-template-columns: 9rem minmax(0, 1fr); }
+
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .send .arrow, .v a { transition: none; }
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  const fields = form?.querySelector<HTMLElement>('[data-fields]');
+  const btn = form?.querySelector<HTMLButtonElement>('[data-send]');
+  const btnLabel = form?.querySelector<HTMLElement>('[data-send-label]');
+  const err = form?.querySelector<HTMLElement>('[data-err]');
+  const sent = form?.querySelector<HTMLElement>('[data-sent]');
+
+  const pulse = (strength: number) =>
+    window.dispatchEvent(new CustomEvent('studio:pulse', { detail: { strength } }));
+
+  // Field state for assistive tech: aria-invalid follows the same rule as the visible hint (after
+  // the visitor has left a field, or on a submit attempt), and each hint is the field's description.
+  const controls = form ? Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[required], textarea[required]')) : [];
+  const mark = (el: HTMLInputElement | HTMLTextAreaElement) => {
+    if (el.checkValidity()) el.removeAttribute('aria-invalid');
+    else el.setAttribute('aria-invalid', 'true');
+  };
+  controls.forEach((el) => {
+    el.addEventListener('blur', () => mark(el));
+    el.addEventListener('invalid', () => mark(el));
+    el.addEventListener('input', () => { if (el.hasAttribute('aria-invalid')) mark(el); });
+  });
+  // The light answers the typing, at most once every 120ms.
+  let last = 0;
+  form?.addEventListener('input', () => {
+    const now = performance.now();
+    if (now - last < 120) return;
+    last = now;
+    pulse(1);
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    if (err) err.hidden = true;
+    const idle = btnLabel?.textContent ?? '';
+    if (btn) btn.disabled = true;
+    if (btnLabel) btnLabel.textContent = 'Sending';
+    try {
+      const body = new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString();
+      const res = await fetch(form.getAttribute('action') || location.pathname, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      if (fields) fields.hidden = true;
+      if (sent) { sent.hidden = false; sent.focus({ preventScroll: true }); }
+      pulse(3);
+    } catch {
+      if (btn) btn.disabled = false;
+      if (btnLabel) btnLabel.textContent = idle;
+      if (err) err.hidden = false;
+    }
+  });
+
+  // Copy the address, with a spoken and visible confirmation.
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const copyState = document.querySelector<HTMLElement>('[data-copy-state]');
+  let reset = 0;
+  copy?.addEventListener('click', async () => {
+    const text = copy.dataset.copy ?? '';
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
+    copy.textContent = ok ? 'Copied' : 'Select and copy';
+    if (copyState) copyState.textContent = ok ? 'Email address copied' : 'Copy failed, select the address instead';
+    if (ok) copy.dataset.done = ''; else delete copy.dataset.done;
+    clearTimeout(reset);
+    reset = window.setTimeout(() => {
+      copy.textContent = 'Copy';
+      delete copy.dataset.done;
+      if (copyState) copyState.textContent = '';
+    }, 2200);
+  });
+
+  // The time where the reply comes from.
+  const clock = document.querySelector<HTMLElement>('[data-clock]');
+  const clockTime = document.querySelector<HTMLElement>('[data-clock-time]');
+  if (clock && clockTime) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' });
+      const tick = () => { clockTime.textContent = fmt.format(new Date()); };
+      tick();
+      clock.hidden = false;
+      setInterval(tick, 30_000);
+    } catch { /* no Intl time zones: leave the clock out */ }
+  }
+</script>

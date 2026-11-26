@@ -1,0 +1,116 @@
+---
+/**
+ * 07 #process "How I ship" (neon cyan). A wide frame for the 'process'
+ * sculpture (four arches, one per step), then the four steps as an ordered
+ * list: four equal columns under the arches on desktop, a stacked line on
+ * mobile. Every fact comes from content.ts.
+ */
+import { steps } from './content';
+import { SHOT_IDS } from '../../studio/contract';
+
+const shotNo = SHOT_IDS.indexOf('process') + 1;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section id="process" class="room protocol" style="--neon: var(--neon-cyan)" aria-labelledby="process-title">
+  <div class="wrap">
+    <header class="room-head settle">
+      <span class="no">07</span>
+      <h2 id="process-title">How I <em>ship</em></h2>
+      <span class="note">Four steps, in order</span>
+      <p class="lede">The same steps, every time. <em>The order is the point.</em></p>
+    </header>
+
+    <div class="frame" data-shot="process">
+      <img class="frame-poster" src="/studio/posters/process.avif" alt="" loading="lazy" decoding="async" width="1800" height="600" />
+      <span class="frame-caption" aria-hidden="true">No. {shotNo}, four arches, one per step, left to right</span>
+    </div>
+
+    <ol class="steps">
+      {steps.map((s, i) => (
+        <li class="step settle" style={`transition-delay: ${i * 110}ms`}>
+          <span class="step-no" aria-hidden="true">{pad(i + 1)}</span>
+          <h3 class="step-t"><span class="sr-only">Step {i + 1}: </span>{s.t}</h3>
+          <p class="step-d">{s.d}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .protocol .frame {
+    aspect-ratio: 3 / 1;
+    margin-bottom: clamp(88px, 9vw, 136px);
+  }
+  @media (max-width: 760px) {
+    .protocol .frame { aspect-ratio: 4 / 3; }
+  }
+
+  /* Four equal columns on one line: a path you walk left to right. */
+  .steps {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: clamp(24px, 3vw, 48px);
+    border-top: 1px solid var(--line-2);
+  }
+  .step {
+    position: relative;
+    padding-top: 30px;
+  }
+  /* A node on the line at the start of each step. */
+  .step::before {
+    content: '';
+    position: absolute; left: 0; top: -5px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--studio);
+    border: 1px solid var(--ink);
+  }
+  /* The last step is the gate: its node is lit. */
+  .step:last-child::before {
+    background: var(--neon);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 30%, transparent);
+  }
+  .step-no {
+    display: block;
+    font: italic 400 var(--step-3)/0.9 var(--f-display);
+    letter-spacing: -0.02em;
+    color: var(--ink-3);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .step-t {
+    margin: 20px 0 0;
+    font: 400 var(--step-2)/1.02 var(--f-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .step-d {
+    margin: 14px 0 0;
+    max-width: 34ch;
+    color: var(--ink-2);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 1080px) {
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 56px; border-top: 0; }
+    .step { border-top: 1px solid var(--line-2); }
+  }
+
+  /* Stacked: the line turns vertical and runs down the left edge. */
+  @media (max-width: 640px) {
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0;
+      border-top: 0;
+      border-left: 1px solid var(--line-2);
+      margin-left: 4px;
+    }
+    .step { border-top: 0; padding: 0 0 44px 28px; }
+    .step:last-child { padding-bottom: 0; }
+    .step::before { left: -5px; top: 10px; }
+    .step-no { font-size: var(--step-2); }
+    .step-t { margin-top: 10px; }
+  }
+</style>

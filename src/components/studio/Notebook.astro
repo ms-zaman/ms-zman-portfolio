@@ -1,0 +1,149 @@
+---
+/**
+ * 05 #lab "Notebook" (violet). The lab entries hang as exhibit labels beside
+ * the 'lab' frame, each with an honest state tag; links only where the entry
+ * has one. A "Currently" card closes the wall.
+ */
+import { lab, now } from './content';
+import { SHOT_IDS } from '../../studio/contract';
+const shotNo = SHOT_IDS.indexOf('lab') + 1;
+const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+
+const letters = 'ABCDEFGHIJKL';
+const isExternal = (href: string) => /^https?:\/\//.test(href);
+const linkText = (href: string) =>
+  href.includes('github.com') ? 'Source on GitHub' : href.startsWith('/blog') ? 'Read on the blog' : 'Visit';
+const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+---
+<section id="lab" class="room notebook" style="--neon: var(--neon-violet)" aria-labelledby="lab-title">
+  <div class="wrap">
+    <header class="room-head settle">
+      <span class="no">05</span>
+      <h2 id="lab-title">Note<em>book</em></h2>
+      <span class="note">{words[lab.length] ?? lab.length} entries</span>
+      <p class="lede">Side projects and experiments, each labelled for what it is: open source, in progress, a prototype, or learning in public.</p>
+    </header>
+
+    <div class="nb-grid">
+      <div class="nb-stage">
+        <div class="frame" data-shot="lab" style="aspect-ratio: 1 / 1">
+          <img class="frame-poster" src="/studio/posters/lab.avif" alt="" loading="lazy" decoding="async" width="1200" height="1200" />
+          <span class="frame-caption" aria-hidden="true">No. {shotNo}, the notebook</span>
+        </div>
+      </div>
+
+      <ol class="nb-list" role="list">
+        {lab.map((e, i) => (
+          <li class="entry settle">
+            <span class="entry-mark" aria-hidden="true">{letters[i]}</span>
+            <div class="entry-body">
+              <div class="entry-top">
+                <h3 class="entry-name">{e.name}</h3>
+                <span class="tag" data-state={stateKey(e.state)}>{e.state}</span>
+              </div>
+              <p class="entry-desc">{e.desc}</p>
+              <p class="entry-meta">
+                <span class="label">Stack</span>
+                <span class="entry-stack">{e.stack}</span>
+              </p>
+              {e.href && (
+                <a class="link entry-link" href={e.href} {...(isExternal(e.href) ? { rel: 'noopener' } : {})}>
+                  {linkText(e.href)}<span class="sr-only">: {e.name}</span><span class="arrow" aria-hidden="true">{isExternal(e.href) ? "↗" : "→"}</span>
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <div class="current settle">
+      <p class="label current-label"><span class="pulse" aria-hidden="true"></span>Currently</p>
+      <div class="current-body">
+        <h3 id="now-title" class="current-title display">{now.title}</h3>
+        <p class="current-desc">{now.desc}</p>
+        {now.alsoHref
+          ? <a class="link current-also" href={now.alsoHref}>{now.also}</a>
+          : <p class="current-also">{now.also}</p>}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .nb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(48px, 7vw, 120px);
+    align-items: start;
+  }
+  /* The frame sits on the right and stays in view while the labels pass. */
+  .nb-stage {
+    grid-column: 2; grid-row: 1;
+    position: sticky; top: calc(var(--nav-h) + 6vh);
+    padding-bottom: 40px; /* room for the caption */
+  }
+  .nb-stage .frame { width: min(100%, calc((100svh - var(--nav-h) - 18vh) * 1)); margin-inline: auto; }
+
+  .nb-list { grid-column: 1; grid-row: 1; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+
+  .entry {
+    display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0 clamp(12px, 2vw, 28px);
+    padding-block: clamp(28px, 3.4vw, 44px);
+    border-bottom: 1px solid var(--line);
+  }
+  .entry-mark {
+    font: italic 400 var(--step-1)/1.4 var(--f-display); color: var(--ink-3);
+    padding-top: 0.15em;
+  }
+  .entry-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 20px; }
+  .entry-name {
+    margin: 0; font: italic 400 var(--step-2)/1.05 var(--f-display); letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .entry-desc { margin: 14px 0 0; max-width: 58ch; color: var(--ink-2); text-wrap: pretty; }
+  .entry-meta { margin: 16px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .entry-stack { font: 500 var(--step--1)/1.4 var(--f-sans); font-stretch: 88%; color: var(--ink-2); letter-spacing: 0.01em; }
+  .entry-link { display: inline-flex; align-items: baseline; gap: 6px; margin-top: 14px; font-size: var(--step--1); font-weight: 600; }
+  .entry-link .arrow { text-decoration: none; display: inline-block; transition: transform 0.3s var(--ease); }
+  .entry-link:hover .arrow { transform: translate(2px, -2px); }
+
+  /* Honest state marks: a full dot for open source, half for in progress,
+     a ring for a prototype, a dotted ring for learning in public. */
+  .tag { flex: none; }
+  .tag[data-state='in-progress']::before { background: conic-gradient(var(--neon) 0 50%, transparent 0); border: 1px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
+  .tag[data-state='prototype']::before { background: transparent; border: 1.5px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
+  .tag[data-state='learning-in-public']::before { background: transparent; border: 1.5px dotted var(--ink-2); box-shadow: none; width: 8px; height: 8px; }
+
+  /* Currently: a wall card, lines rather than a fill so the studio shows through. */
+  .current {
+    margin-top: clamp(72px, 9vw, 140px);
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 16px clamp(24px, 4vw, 64px);
+    padding-top: clamp(24px, 3vw, 36px);
+    border-top: 1px solid var(--ink);
+  }
+  .current-label { margin: 0.9em 0 0; align-self: start; display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); }
+  .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--neon); }
+  .pulse::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--neon); opacity: 0; }
+  /* Starts when the card comes into view, runs twice (under five seconds of motion, a decorative
+     ring), and never while motion is paused. */
+  .current:global(.in) .pulse::after { animation: nb-pulse 2.4s var(--ease) 0.6s 2; }
+  :global(body[data-motion='paused']) .pulse::after { animation: none; }
+  @keyframes nb-pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } }
+  .current-title { margin: 0; font-size: var(--step-3); line-height: 0.98; max-width: 18ch; text-wrap: balance; }
+  .current-desc { margin: 20px 0 0; max-width: 52ch; font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+  .current-also { display: inline-block; margin: 18px 0 0; font-weight: 600; }
+
+  @media (max-width: 900px) {
+    .nb-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .nb-stage { grid-column: 1; position: static; }
+    .nb-stage .frame { width: min(100%, 440px); }
+    .nb-list { grid-column: 1; grid-row: 2; }
+    .current { grid-template-columns: minmax(0, 1fr); }
+    .current-label { margin: 0; }
+  }
+  @media (max-width: 480px) {
+    .entry { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  }
+</style>

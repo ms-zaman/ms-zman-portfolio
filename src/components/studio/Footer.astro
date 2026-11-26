@@ -1,0 +1,91 @@
+---
+/**
+ * Footer. A quiet colophon at the foot of the studio wall: the name, how the
+ * page is made, the few links that matter, and the way back to the top.
+ * The colophon says "rendered with typegpu-kit", which stays true in poster
+ * mode too (the posters come from the same renderer).
+ */
+import { person } from './content';
+
+const links = [
+  { label: 'Blog', href: '/blog' },
+  { label: 'GitHub', href: person.github, external: true },
+  { label: 'LinkedIn', href: person.linkedin, external: true },
+  { label: 'Résumé', href: person.resume },
+  { label: 'Email', href: `mailto:${person.email}` },
+];
+---
+<footer class="foot" style="--neon: var(--neon-pink)">
+  <div class="wrap">
+    <div class="top">
+      <div class="who">
+        <p class="name display">{person.name}</p>
+        <p class="role">{person.role} · {person.city}</p>
+      </div>
+
+      <p class="colophon">
+        <span class="label">Colophon</span>
+        Built with Astro and set in Instrument Serif and Instrument Sans. Every sculpture on this page is rendered with typegpu-kit.
+      </p>
+
+      <nav class="links" aria-label="Footer">
+        <ul role="list">
+          {links.map((l) => (
+            <li>
+              <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                {l.label}{l.external && <span class="sr-only"> (opens in a new tab)</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+
+    <div class="base">
+      <p>© 2026 {person.name}</p>
+      <a class="up" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .foot { padding: 0 0 clamp(28px, 4vw, 44px); }
+  .top {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px;
+    padding-top: clamp(36px, 5vw, 56px); border-top: 1px solid var(--line-2);
+  }
+  .name { margin: 0; font-size: var(--step-2); line-height: 1; }
+  .role { margin: 10px 0 0; font: 500 var(--step--1)/1.4 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em; }
+
+  .colophon { margin: 0; max-width: 40ch; font-size: var(--step--1); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+  .colophon .label { display: block; margin-bottom: 10px; }
+
+  .links ul { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; padding: 0; list-style: none; }
+  .links a, .up {
+    font: 500 var(--step--1)/1.4 var(--f-sans); color: var(--ink); text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.4s var(--ease), color 0.25s var(--ease);
+  }
+  .links a:hover, .up:hover { color: var(--cobalt); background-size: 100% 1px; }
+
+  .base {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 24px;
+    margin-top: clamp(40px, 6vw, 72px); padding-top: 18px; border-top: 1px solid var(--line);
+    font: 500 var(--step--1)/1.4 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em;
+  }
+  .base p { margin: 0; }
+  .up span { display: inline-block; transition: transform 0.4s var(--ease); }
+  .up:hover span { transform: translateY(-3px); }
+
+  @media (min-width: 900px) {
+    .top { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+    .who { grid-column: 1 / 5; }
+    .colophon { grid-column: 5 / 9; }
+    .links { grid-column: 9 / -1; justify-self: end; }
+    .links ul { flex-direction: column; align-items: flex-end; gap: 8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .links a, .up, .up span { transition: none; }
+  }
+</style>

@@ -1,0 +1,219 @@
+---
+/**
+ * Hero (#top). The first wall of the studio: the headline as huge display
+ * type, the intro and the way in on the left, the first sculpture composed
+ * into the 'hero' frame on the right, and the four readings along the foot
+ * of the first viewport. The h1 is the LCP element: it rises in as one while
+ * its lines brighten on a short stagger, from an already visible start, so
+ * first paint is never delayed.
+ */
+import { person, numbers } from './content';
+import { SHOT_IDS } from '../../studio/contract';
+const shotNo = SHOT_IDS.indexOf('hero') + 1;
+
+// Set the headline as three lines, keeping the exact string from content.ts.
+// "ship them" is the voice, in italics.
+const headline = person.headline;
+const voice = 'ship them';
+const at = headline.indexOf(voice);
+let lines: { text: string; em?: string; tail?: string }[];
+if (at > 0) {
+  const lead = headline.slice(0, at).trim().split(' ');
+  const cut = Math.min(3, lead.length);
+  lines = [
+    { text: lead.slice(0, cut).join(' ') },
+    { text: lead.slice(cut).join(' ') },
+    { text: '', em: voice, tail: headline.slice(at + voice.length) },
+  ].filter((l) => l.text || l.em);
+} else {
+  lines = [{ text: headline }];
+}
+---
+<section id="top" class="hero" aria-labelledby="hero-title" style="--neon: var(--neon-pink)">
+  <div class="wrap grid">
+    <p class="kicker">
+      <span>{person.name}</span><span class="sep" aria-hidden="true">·</span><span>{person.role}</span><span class="sep" aria-hidden="true">·</span><span>{person.city}</span>
+    </p>
+
+    <h1 id="hero-title" class="title">
+      {lines.map((l, i) => (
+        <Fragment>{i > 0 && <br />}<span class="line" style={`--i: ${i}`}>{l.text}{l.em && <em>{l.em}</em>}{l.tail}{' '}</span></Fragment>
+      ))}
+    </h1>
+
+    <div class="body">
+      <p class="intro">{person.intro}</p>
+      <p class="status"><span class="dot" aria-hidden="true"></span>{person.status}</p>
+      <div class="ctas">
+        <a class="btn primary" href="#contact">Get in touch</a>
+        <a class="btn" href="#work">See the work</a>
+        <a class="link resume" href={person.resume}>Résumé (PDF)</a>
+      </div>
+    </div>
+
+    <div class="plate">
+      <div class="frame" data-shot="hero" style="aspect-ratio: 4 / 5">
+        <img class="frame-poster" src="/studio/posters/hero.avif" alt="" loading="eager" fetchpriority="high" decoding="async" width="960" height="1200" />
+        <span class="frame-caption" aria-hidden="true">No. {shotNo}, a study in pink light</span>
+        <span class="cue" aria-hidden="true"><span>Scroll</span><i></i></span>
+      </div>
+    </div>
+
+    <ul class="readings" role="list">
+      {numbers.map((x) => (
+        <li><span class="n">{x.n}</span><span class="l">{x.l}</span></li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .hero { padding-top: calc(var(--nav-h) + clamp(20px, 4vh, 48px)); padding-bottom: clamp(24px, 4vh, 40px); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+  .kicker {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 clamp(18px, 3vh, 32px);
+    font: 500 var(--step--1)/1.3 var(--f-sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
+  }
+  .kicker .sep { color: var(--line-2); }
+  @media (max-width: 639.98px) {
+    .kicker { font-size: 0.72rem; letter-spacing: 0.05em; gap: 4px 8px; }
+    .intro { font-size: var(--step-0); line-height: 1.5; }
+  }
+
+  .title {
+    margin: 0; font-family: var(--f-display); font-weight: 400;
+    font-size: clamp(3rem, 17.6vw, 5.6rem); line-height: 0.92; letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .title em { font-style: italic; letter-spacing: -0.035em; }
+
+  .body { margin-top: clamp(28px, 4vh, 44px); max-width: 38rem; }
+  .intro { margin: 0; font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); max-width: 34ch; text-wrap: pretty; }
+  .status { display: flex; align-items: center; gap: 10px; margin: 22px 0 0; font: 500 var(--step--1)/1.3 var(--f-sans); letter-spacing: 0.02em; color: var(--ink-2); }
+  .dot { position: relative; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 26%, transparent), 0 0 14px color-mix(in srgb, var(--neon) 70%, transparent); }
+  .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 28px; }
+  .resume { margin-inline-start: 10px; font-size: var(--step--1); font-weight: 500; }
+  @media (max-width: 639.98px) {
+    .resume { margin-inline-start: 0; padding-block: 8px; }
+  }
+  @media (max-width: 359.98px) {
+    .kicker { font-size: 0.74rem; letter-spacing: 0.02em; text-transform: none; gap: 4px 7px; }
+  }
+
+  .plate { margin-top: clamp(48px, 8vw, 72px); padding-bottom: 40px; }
+  .plate .frame { margin-inline: auto; }
+
+  .readings {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px;
+    margin: clamp(24px, 4vh, 40px) 0 0; padding: 24px 0 0; list-style: none; border-top: 1px solid var(--line);
+  }
+  .readings li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .readings .n { font: 400 clamp(2.2rem, 1.7rem + 1.5vw, 3.4rem)/0.9 var(--f-display); letter-spacing: -0.02em; font-variant-numeric: lining-nums; color: var(--ink); }
+  .readings .l { font: 500 var(--step--1)/1.35 var(--f-sans); color: var(--ink-3); max-width: 20ch; text-wrap: balance; }
+
+  .cue { display: none; }
+
+  /* Mobile frame is square (a landscape plate on phones, so the still life starts within the
+     first screen instead of leaving its neon bar alone at the fold); desktop is a tall 4/5 plate. */
+  @media (max-width: 1023.98px) {
+    .plate .frame { aspect-ratio: 1 / 1 !important; }
+  }
+  @media (max-width: 639.98px) {
+    .plate { margin-top: 28px; }
+    .plate .frame { aspect-ratio: 4 / 3 !important; }
+  }
+
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .title { font-size: clamp(4.6rem, 11vw, 7rem); }
+    .readings { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .plate .frame { width: min(100%, 560px); margin-inline: auto 0; }
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
+      padding-top: calc(var(--nav-h) + clamp(12px, 2.6vh, 36px)); padding-bottom: clamp(20px, 3.4vh, 40px);
+    }
+    .grid {
+      flex: 1; column-gap: 24px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr auto;
+    }
+    .kicker { grid-column: 1 / 8; grid-row: 1; margin-bottom: clamp(14px, 2.6vh, 28px); }
+    .title {
+      grid-column: 1 / 8; grid-row: 2;
+      font-size: min(var(--step-4), 8vw, 11.6vh);
+    }
+    .body { grid-column: 1 / 8; grid-row: 3; align-self: start; margin-top: clamp(20px, 3.4vh, 40px); }
+    .intro { max-width: 40ch; }
+    .status { margin-top: clamp(14px, 2.2vh, 22px); }
+    .ctas { margin-top: clamp(18px, 2.8vh, 28px); }
+    .readings {
+      grid-column: 1 / 8; grid-row: 4; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px;
+      margin-top: clamp(20px, 3vh, 36px); padding-top: clamp(14px, 2.2vh, 20px);
+    }
+    .readings .n { font-size: clamp(2.2rem, 1.2rem + 1.7vw, 3.2rem); }
+    .readings .l { max-width: none; }
+    /* The plate takes the full height of the first viewport, inside the right gutter, so the
+       plinth and its shadow keep a margin from the screen's edge. */
+    .plate {
+      grid-column: 8 / -1; grid-row: 1 / -1; align-self: center;
+      margin: 0; padding: 0 0 40px;
+      display: flex; justify-content: flex-end;
+    }
+    .plate .frame {
+      margin: 0;
+      width: min(100%, calc((100svh - var(--nav-h) - 128px) * 0.8));
+    }
+    .cue {
+      position: absolute; right: var(--gutter); bottom: -28px;
+      display: inline-flex; align-items: center; gap: 10px;
+      font: 500 0.74rem/1 var(--f-sans); letter-spacing: 0.04em; color: var(--ink-3);
+    }
+    .cue i { position: relative; display: block; width: 36px; height: 1px; background: var(--line); overflow: hidden; }
+    .cue i::after { content: ''; position: absolute; inset: 0; background: var(--ink-2); transform: translateX(-100%); animation: cue 2.4s var(--ease) 2 1.6s; }
+    /* Two passes (under five seconds), and none while motion is paused. */
+    :global(body[data-motion='paused']) .cue i::after { animation: none; }
+  }
+  @media (min-width: 1024px) and (max-height: 780px) {
+    .intro { font-size: var(--step-0); }
+  }
+
+  @keyframes cue {
+    0% { transform: translateX(-100%); }
+    55% { transform: translateX(0); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* Load choreography. The h1 is painted on the first frame (never from
+     opacity 0), so it is the first paint and the LCP element. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* The lines stay inline so the whole h1 is one text block (one LCP
+       candidate, larger than the intro at every width). The heading lifts as
+       one; each line brightens on a short stagger. */
+    .title { animation: lift 1.2s var(--ease) both; }
+    .title .line { animation: brighten 1s var(--ease) both; animation-delay: calc(0.11s * var(--i)); }
+    .kicker, .body, .readings { animation: settle 1s var(--ease) both; }
+    .kicker { animation-delay: 0.05s; }
+    .body { animation-delay: 0.32s; }
+    .readings { animation-delay: 0.5s; }
+    @keyframes lift {
+      from { transform: translateY(0.22em); }
+      to { transform: none; }
+    }
+    /* Colour, not opacity: an opacity animation would give each line its own
+       paint layer and split the h1 into three LCP candidates. */
+    @keyframes brighten {
+      from { color: color-mix(in srgb, var(--ink) 22%, var(--studio)); }
+      to { color: var(--ink); }
+    }
+    @keyframes settle {
+      from { opacity: 0.001; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cue i::after { animation: none; transform: none; }
+  }
+</style>

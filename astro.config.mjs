@@ -1,6 +1,7 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import typegpu from 'unplugin-typegpu/vite';
 
 // https://astro.build/config
 export default defineConfig({
@@ -65,13 +66,14 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   vite: {
+    // Compiles the lab's 'use gpu' functions to WGSL (typegpu-kit).
+    plugins: [typegpu()],
     build: {
       rollupOptions: {
         output: {
           // React exists only for the blog's search island; keep it in its own
           // chunk so no other page ever downloads it.
           manualChunks(id) {
-            if (id.includes('vite/preload-helper')) return 'react';
             if (!id.includes('node_modules')) return;
             if (
               id.includes('/node_modules/react/') ||

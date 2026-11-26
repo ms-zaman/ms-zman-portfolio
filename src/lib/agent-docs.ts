@@ -33,7 +33,8 @@ export const homeMarkdown = `# Sharfuzzaman
 > Dhaka, Bangladesh (GMT+6) · **open to roles and projects**.
 
 5+ years of production WordPress. Lately: a WooCommerce store I built and run, my own plugin
-on WordPress.org, and AI assistants inside a plugin on 10,000+ sites.
+on WordPress.org, and the releases of a plugin on 10,000+ sites that now has an MCP server
+for AI assistants.
 
 ## At a glance
 

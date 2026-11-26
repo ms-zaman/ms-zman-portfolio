@@ -17,16 +17,22 @@
     "@astrojs/react": "^5.0.5",
     "@astrojs/sitemap": "^3.7.2",
     "@microsoft/clarity": "^1.0.2",
+    "@typegpu/color": "^0.12.2",
+    "@typegpu/kit": "^0.1.0",
+    "@typegpu/noise": "^0.12.1",
+    "@typegpu/sdf": "^0.12.2",
     "astro": "^6.3.3",
     "fuse.js": "^7.3.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "typegpu": "^0.12.11"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@webgpu/types": "^0.1.74",
-    "typescript": "^6.0.3"
+    "typescript": "npm:tsover@^6.0.2",
+    "unplugin-typegpu": "^0.12.9"
   }
 }

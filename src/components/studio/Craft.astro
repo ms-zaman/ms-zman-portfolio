@@ -1,0 +1,176 @@
+---
+/**
+ * 03 #craft "Also built" (cyan). The 'craft' frame beside four exhibit
+ * labels (content.ts craft), then a few of the Templately packs (content.ts
+ * library), introduced as a selection, never as the whole set.
+ */
+import { craft, library } from './content';
+import { SHOT_IDS } from '../../studio/contract';
+const shotNo = SHOT_IDS.indexOf('craft') + 1;
+
+const numerals = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'];
+const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+const count = words[craft.length] ?? String(craft.length);
+---
+<section class="room craft" id="craft" aria-labelledby="craft-title" style="--neon: var(--neon-cyan)">
+  <div class="wrap">
+    <header class="room-head settle">
+      <span class="no">03</span>
+      <h2 id="craft-title">Also <em>built</em></h2>
+      <span class="note">{count} smaller builds</span>
+      <p class="lede">Smaller pieces made alongside the main work, each with its own reason to exist.</p>
+    </header>
+
+    <div class="layout">
+      <div class="frame-col">
+        <div class="frame shot" data-shot="craft">
+          <img class="frame-poster" src="/studio/posters/craft.avif" alt="" loading="lazy" decoding="async" width="1600" height="900" />
+          <span class="frame-caption" aria-hidden="true">No. {shotNo}, {count.toLowerCase()} smaller builds</span>
+        </div>
+      </div>
+
+      <ol class="labels">
+        {craft.map((c, i) => (
+          <li class="exhibit settle">
+            <span class="idx" aria-hidden="true">{numerals[i]}</span>
+            <div class="body">
+              <h3 class="name">{c.name}</h3>
+              <p class="badge"><span class="tag">{c.badge}</span></p>
+              <p class="desc">{c.desc}</p>
+              {c.href && (
+                <a class="link go" href={c.href} target="_blank" rel="noopener">
+                  {c.linkLabel}<span class="sr-only"> (opens in a new tab)</span><span class="arrow" aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <div class="library settle">
+      <p class="label lib-label">From the library</p>
+      <p class="lib-intro">A few of the <em>40+</em> template packs I developed for Templately.</p>
+      <ul class="packs" aria-label="A selection of Templately template packs">
+        {library.map(([name, href]) => (
+          <li>
+            <a href={href} target="_blank" rel="noopener">{name}<span class="sr-only"> (opens in a new tab)</span></a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: clamp(40px, 6vw, 112px);
+    align-items: start;
+  }
+  .frame-col {
+    position: sticky;
+    top: calc(var(--nav-h) + 8vh);
+  }
+  .shot {
+    aspect-ratio: 16 / 9;
+    margin-bottom: 40px;
+  }
+
+  .labels {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(36px, 4vw, 56px);
+  }
+  .exhibit {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: 0 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line-2);
+  }
+  .idx {
+    font: italic 400 var(--step-1)/1 var(--f-display);
+    color: var(--ink-3);
+    padding-top: 0.2em;
+  }
+  .name {
+    margin: 0;
+    font: 400 var(--step-2)/1.02 var(--f-display);
+    letter-spacing: -0.015em;
+  }
+  .badge { margin: 14px 0 0; }
+  .badge .tag { white-space: normal; text-align: left; }
+  .desc {
+    margin: 18px 0 0;
+    color: var(--ink-2);
+    max-width: 44ch;
+    text-wrap: pretty;
+  }
+  .go {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 14px;
+    font: 500 var(--step--1)/1.3 var(--f-sans);
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+  }
+  .arrow { display: inline-block; transition: transform 0.35s var(--ease); }
+  .go:hover .arrow { transform: translate(2px, -2px); }
+
+  .library {
+    margin-top: clamp(88px, 10vw, 150px);
+    padding-top: clamp(28px, 3vw, 40px);
+    border-top: 1px solid var(--line-2);
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 18px clamp(24px, 4vw, 64px);
+    align-items: baseline;
+  }
+  .library > p { margin: 0; }
+  .lib-intro {
+    font: 400 var(--step-2)/1.1 var(--f-display);
+    letter-spacing: -0.015em;
+    max-width: 26ch;
+    text-wrap: balance;
+  }
+  .lib-intro em { font-style: italic; }
+  .packs {
+    grid-column: 2;
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 1.25em;
+    font: italic 400 var(--step-1)/1.4 var(--f-display);
+  }
+  .packs li { display: inline-flex; align-items: baseline; }
+  .packs a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--line-2);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 0.25s var(--ease), text-decoration-color 0.25s var(--ease);
+  }
+  .packs a:hover { color: var(--cobalt); text-decoration-color: currentColor; }
+
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .frame-col { position: static; }
+    .shot { margin-bottom: 64px; }
+    .library { grid-template-columns: minmax(0, 1fr); }
+    .packs { grid-column: 1; }
+  }
+  @media (max-width: 640px) {
+    .shot { aspect-ratio: 4 / 3; margin-bottom: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arrow, .packs a { transition: none; }
+  }
+</style>
