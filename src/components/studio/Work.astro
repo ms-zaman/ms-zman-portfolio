@@ -3,12 +3,20 @@
  * 01 #work, "Selected work". Four case studies as gallery rooms: a large
  * empty FRAME (the renderer composes that case's sculpture into it) on one
  * side, alternating, and the wall text on the other. Under the wall text, the
- * case's real screenshots, pinned in a row like prints; each opens full size.
+ * case's real screenshots as a CONTACT SHEET: a dark film strip on a lifted
+ * card, frame numbers along the edge, and the photographer's china marker on
+ * it (one frame circled, one ticked, a two word note in the margin). Each
+ * frame opens full size. The route ends on one rubber stamp on its lit last
+ * stop, carrying the status the route earned (a stop that reads "Approved
+ * <date>" keeps the date and lets the stamp say the word; a stop that says the
+ * status in its own words keeps them, and the stamp is then decorative).
  * Every fact comes from content.ts.
  */
 import { cases } from './content';
 import { SHOT_IDS } from '../../studio/contract';
 import type { ShotId } from '../../studio/contract';
+import Stamp from './Stamp.astro';
+import Mark from './Mark.astro';
 const shotNo = (slug: string) => SHOT_IDS.indexOf(('case-' + slug) as ShotId) + 1;
 /** The print's small copy (public/work/<slug>/thumb/<name>-<h>.webp, made from the full screenshot at 160 and 320 px tall); the link keeps the full size. */
 const thumb = (src: string, h: number) => src.replace(/\/([^/]+)\.webp$/, `/thumb/$1-${h}.webp`);
@@ -21,8 +29,36 @@ const NEON: Record<string, string> = {
   wpdeveloper: 'var(--neon-violet)',
 };
 const pad = (n: number) => String(n).padStart(2, '0');
-// A small, fixed tilt per print so the row reads as pinned by hand.
-const TILT = [-1.4, 0.9, -0.6, 1.3, -1.0];
+/**
+ * The hand on each sheet (design, not fact): which frame is circled, which gets
+ * a tick, and the margin note. Notes are decorative and aria-hidden, two words
+ * at most, in the editor's voice, never a claim about the work.
+ */
+const HAND: Record<string, { circle: number; tick: number; note: string }> = {
+  hermizon: { circle: 0, tick: 2, note: 'use this' },
+  shopcurator: { circle: 1, tick: 0, note: 'crop tighter' },
+  schedulepress: { circle: 0, tick: 2, note: 'this one' },
+  wpdeveloper: { circle: 2, tick: 0, note: 'use this' },
+};
+const hand = (slug: string, n: number) => HAND[slug] ?? { circle: 0, tick: Math.min(1, n - 1), note: 'use this' };
+/** The status a route stop states in its own words, or null. */
+const stampFor = (stop: string): string | null =>
+  /\bapproved\b/i.test(stop) ? 'Approved' : /\blive\b/i.test(stop) ? 'Live' : /\bshipped\b/i.test(stop) ? 'Shipped' : null;
+/** The status the whole route earned: the last one any of its stops states. */
+const earned = (route: string[]) => route.map(stampFor).filter(Boolean).at(-1) ?? null;
+/**
+ * How the last stop is set beside its stamp. A stop that is only the status word and a date
+ * ("Approved 10 Nov 2026") keeps the date and the stamp carries the word (so the stamp is read);
+ * any other stop keeps all its words and the stamp is decorative (aria hidden) when it repeats one.
+ */
+const lastStop = (route: string[]) => {
+  const text = route[route.length - 1];
+  const status = earned(route);
+  if (!status) return { text, stamp: null, decorative: false };
+  const m = text.match(/^(approved|live|shipped)\s+(\d.*)$/i);
+  if (m) return { text: m[2], stamp: status, decorative: false };
+  return { text, stamp: status, decorative: stampFor(text) === status };
+};
 ---
 <section class="room work" id="work" style="--neon: var(--neon-cyan)" aria-labelledby="work-title">
   <div class="wrap">
@@ -69,7 +105,17 @@ const TILT = [-1.4, 0.9, -0.6, 1.3, -1.0];
             <div class="route settle">
               <p class="label" id={`case-${c.slug}-route`}>Route</p>
               <ol aria-labelledby={`case-${c.slug}-route`} style={`--n: ${c.route.length}`}>
-                {c.route.map((step) => <li>{step}</li>)}
+                {c.route.map((step, k) => {
+                  const last = k === c.route.length - 1 ? lastStop(c.route) : null;
+                  return (
+                    <li>
+                      {last ? last.text : step}
+                      {last?.stamp && (
+                        <span class="stamp-slot"><Stamp text={last.stamp} ink="clay" tilt={-3 + i * 1.6} decorative={last.decorative} /></span>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </div>
 
@@ -81,19 +127,30 @@ const TILT = [-1.4, 0.9, -0.6, 1.3, -1.0];
               </a>
             </p>
 
-            <div class="prints settle">
-              <p class="label">Screens, {c.shots.length} prints</p>
-              <ul class="pins" role="list">
-                {c.shots.map((s, k) => (
-                  <li style={`--tilt: ${TILT[k % TILT.length]}deg; --ar: ${s.w} / ${s.h}`}>
-                    <a href={s.src} target="_blank" rel="noopener">
-                      <img src={thumb(s.src, 160)} srcset={`${thumb(s.src, 160)} 1x, ${thumb(s.src, 320)} 2x`} alt={`${c.name} screenshot`} width={s.w} height={s.h} loading="lazy" decoding="async" />
-                      <span class="cap">{s.label}</span>
-                      <span class="sr-only"> (opens full size in a new tab)</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            <div class="sheet settle">
+              <p class="label">Contact sheet, {c.shots.length} frames</p>
+              <div class="card">
+                <ol class="strip" role="list">
+                  {c.shots.map((s, k) => (
+                    <li class="fr" style={`--ar: ${s.w} / ${s.h}`}>
+                      <span class="edge" aria-hidden="true">{pad(k + 1)}</span>
+                      <a href={s.src} target="_blank" rel="noopener">
+                        <span class="shot">
+                          <img src={thumb(s.src, 160)} srcset={`${thumb(s.src, 160)} 1x, ${thumb(s.src, 320)} 2x`} alt={`${c.name} screenshot`} width={s.w} height={s.h} loading="lazy" decoding="async" />
+                          {k === hand(c.slug, c.shots.length).circle && <Mark kind="circle" />}
+                          {k === hand(c.slug, c.shots.length).tick && <Mark kind="tick" />}
+                        </span>
+                        <span class="cap">{s.label}</span>
+                        <span class="sr-only"> (opens full size in a new tab)</span>
+                      </a>
+                      {k === hand(c.slug, c.shots.length).circle && (
+                        <Mark kind="note" text={hand(c.slug, c.shots.length).note} class="margin-note" tilt={-4 + (i % 2) * 2} />
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                <Mark kind="note" text={hand(c.slug, c.shots.length).note} class="corner-note" tilt={-4 + (i % 2) * 2} />
+              </div>
             </div>
           </div>
         </article>
@@ -156,9 +213,10 @@ const TILT = [-1.4, 0.9, -0.6, 1.3, -1.0];
   }
   .tag { white-space: normal; }
 
+  /* Capped at 1.2 times the room's h2 (step 3), so the h2 > h3 order holds at every width. */
   .name {
     margin: clamp(22px, 3vw, 36px) 0 0;
-    font-size: clamp(3.1rem, 1.6rem + 5vw, 7rem);
+    font-size: min(clamp(3.1rem, 1.6rem + 5vw, 7rem), calc(var(--step-3) * 1.2));
     line-height: 0.9;
     text-wrap: balance;
   }
@@ -233,68 +291,85 @@ const TILT = [-1.4, 0.9, -0.6, 1.3, -1.0];
     .route li:last-child { padding-bottom: 0; }
   }
 
+  /* The stamp sits under the last stop's words, pressed a little off square. */
+  .stamp-slot { display: block; margin-top: 10px; --stamp-size: 0.62rem; }
+  @media (min-width: 1180px) { .stamp-slot { margin-top: 12px; } }
+
   .cta { margin: clamp(32px, 3.6vw, 44px) 0 0; }
   .arrow { transition: transform 0.3s var(--ease); }
   .btn:hover .arrow { transform: translate(2px, -2px); }
 
-  /* ---------- Prints: the real screenshots, pinned in a row ---------- */
-  .prints { margin-top: clamp(40px, 4.6vw, 60px); padding-top: 22px; border-top: 1px solid var(--line); }
-  .prints .label { margin: 0 0 20px; }
-  .pins {
+  /* ---------- Contact sheet: the real screenshots on a film strip ---------- */
+  .sheet { margin-top: clamp(40px, 4.6vw, 60px); padding-top: 22px; border-top: 1px solid var(--line); }
+  .sheet .label { margin: 0 0 18px; }
+  /* The lifted card: a sheet of paper on the wall; the note lives in its bottom margin. */
+  .card {
+    position: relative;
+    padding: 12px 12px 44px;
+    background: var(--studio-2);
+    border-radius: 10px;
+    box-shadow: 0 1px 0 rgb(20 21 27 / 0.05), 0 22px 44px -28px rgb(20 21 27 / 0.45);
+  }
+  .strip {
     --h: clamp(112px, 5vw + 72px, 146px);
-    list-style: none; margin: 0; padding: 0;
-    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px clamp(14px, 1.6vw, 22px);
+    list-style: none; margin: 0; padding: 10px 14px 12px;
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 12px;
+    background: var(--ink); border-radius: 4px;
+    color: var(--line);
   }
-  .pins li { transform: rotate(var(--tilt)); transition: transform 0.45s var(--ease); }
-  .pins a {
-    position: relative; display: block; text-decoration: none; color: var(--ink-2);
-    padding: 6px 6px 0; background: var(--studio-2); border-radius: 6px;
-    box-shadow: 0 1px 0 rgb(20 21 27 / 0.04), 0 10px 22px -12px rgb(20 21 27 / 0.35);
-    transition: box-shadow 0.45s var(--ease), transform 0.45s var(--ease);
+  .fr { position: relative; min-width: 0; }
+  /* Film edge: a tiny tabular number above each frame. */
+  .edge {
+    display: block; margin: 0 0 5px 1px;
+    font: 500 0.58rem/1 var(--f-sans); letter-spacing: 0.12em; font-variant-numeric: tabular-nums;
+    color: var(--line-2);
   }
-  /* The pin: a small clay head with a soft cast shadow. */
-  .pins a::before {
-    content: ''; position: absolute; top: -4px; left: 50%; z-index: 1;
-    width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--clay) 55%, #fff), var(--clay) 60%);
-    box-shadow: 1px 3px 4px rgb(20 21 27 / 0.3);
-  }
-  .pins img {
+  .fr a { display: block; text-decoration: none; color: inherit; border-radius: 3px; }
+  .fr a:focus-visible { outline-color: var(--studio); outline-offset: 4px; }
+  .shot { position: relative; display: block; }
+  .fr img {
     height: var(--h); width: auto; aspect-ratio: var(--ar);
     object-fit: cover; object-position: top;
-    border-radius: 3px; background: var(--studio-3);
+    border-radius: 2px; background: var(--studio-3);
+    transition: filter 0.4s var(--ease);
   }
-  .pins .cap {
-    display: block; width: 0; min-width: 100%; padding: 7px 2px 8px;
-    font: 500 0.72rem/1.25 var(--f-sans); letter-spacing: 0.02em;
-    text-wrap: balance;
+  .fr .cap {
+    display: block; width: 0; min-width: 100%; padding: 7px 1px 0;
+    font: 500 0.7rem/1.25 var(--f-sans); letter-spacing: 0.02em;
+    color: var(--line); text-wrap: balance;
   }
-  .pins li:hover, .pins li:focus-within { transform: rotate(0deg); }
-  .pins a:hover, .pins a:focus-visible {
-    transform: translateY(-4px);
-    box-shadow: 0 1px 0 rgb(20 21 27 / 0.04), 0 18px 30px -14px rgb(20 21 27 / 0.42);
-    color: var(--ink);
-  }
+  .fr a:hover img, .fr a:focus-visible img { filter: brightness(1.06); }
+  .fr a:hover .cap, .fr a:focus-visible .cap { color: #fff; }
+  /* The margin note hangs on the paper directly under the circled frame, tilted toward it; the
+     tick sits inside the image's corner, clear of the caption. */
+  .fr :global(.margin-note) { position: absolute; left: 2px; top: calc(100% + 24px); z-index: 1; }
+  .fr :global(.margin-note) { transform-origin: 0 0; }
+  .shot :global(.tick) { right: -3px; bottom: 4px; }
+  /* The copy in the paper's corner is for the phone strip only (where the strip scrolls and clips). */
+  .card :global(.corner-note) { display: none; position: absolute; left: 24px; bottom: 11px; }
 
   @media (max-width: 959px) {
     .case.flip .wall { justify-self: start; }
   }
-  /* On a phone the prints sit in one row that slides sideways, bleeding to
-     the screen edges, instead of wrapping into a ragged stack. */
+  /* On a phone the card bleeds to the screen edges and the strip slides
+     sideways inside it, snapping frame by frame, instead of wrapping. */
   @media (max-width: 600px) {
-    .pins {
+    .card { margin-inline: calc(-1 * var(--gutter)); border-radius: 0; padding-inline: 0; }
+    .strip {
       --h: 132px;
       flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
-      scroll-snap-type: x proximity; scrollbar-width: none;
-      margin-inline: calc(-1 * var(--gutter));
-      padding: 10px var(--gutter) 22px;
-      scroll-padding-inline: var(--gutter);
+      scroll-snap-type: x mandatory; scrollbar-width: none;
+      margin-inline: 12px; padding: 12px 16px 14px;
+      scroll-padding-inline: 16px;
     }
-    .pins::-webkit-scrollbar { display: none; }
-    .pins li { flex: none; scroll-snap-align: start; }
-    .prints .label { margin-bottom: 10px; }
+    .strip::-webkit-scrollbar { display: none; }
+    .fr { flex: none; scroll-snap-align: start; }
+    .sheet .label { margin-bottom: 12px; }
+    /* The scrolling strip clips anything below a frame: the note moves to the paper's corner. */
+    .fr :global(.margin-note) { display: none; }
+    .card :global(.corner-note) { display: inline-block; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pins li, .pins a, .arrow { transition: none; }
+    .fr img, .arrow { transition: none; }
   }
 </style>

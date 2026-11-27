@@ -1,96 +1,55 @@
 /**
- * Hero: a still life of the four case pieces in miniature, grouped on one wide plinth, so the
- * first shot introduces the works the reader meets in 01 #work. Back row: the SchedulePress dial
- * and the ShopCurator shelf; front row: the WPDeveloper procession and the Hermizon arch. Each
- * miniature is the case's own distance function on a scaled, offset point, with its own idle
- * motion (time offset so they never move in step). A miniature is evaluated only near its own
- * bounding sphere; elsewhere that sphere's distance stands in.
+ * Hero: the sitter. His portrait stands on a low plinth under the key light as a point cloud,
+ * assembled live from dots in the studio's materials (the particle pass, gpu/particles.ts; the
+ * formation, clouds/portrait.ts). The pink neon hangs behind his head.
+ *
+ * The distance function here is not drawn: it is a GHOST, a thin slab the shape of his
+ * silhouette (head and shoulders) that camera rays pass through but the key light meets as a
+ * veil, so the cloud casts a soft shadow on the plinth and the floor and sits in a little
+ * contact shade. It is lifted a hair off the plinth so the march never steps from inside it
+ * into the plinth.
  */
+import { sdRoundedBox3d, sdSphere } from '@typegpu/sdf';
 import { d, std } from 'typegpu';
-import { MATERIALS, type SculptureInfo } from '../contract.ts';
-import { pick } from '../gpu/kit.ts';
-import {
-  hermizon,
-  hermizonSdf,
-  schedulepress,
-  schedulepressSdf,
-  shopcurator,
-  shopcuratorSdf,
-  wpdeveloper,
-  wpdeveloperSdf,
-} from './cases.ts';
+import type { SculptureInfo } from '../contract.ts';
+import { MAT } from '../gpu/schema.ts';
+import { portrait, SIDE } from '../clouds/portrait.ts';
 
-/** Where each miniature stands on the plinth (x, z), its scale, and its bound in hero space. */
-const mini = (info: SculptureInfo, x: number, z: number, s: number) => ({
-  at: d.vec3f(x, 0, z),
-  s,
-  centre: d.vec3f(0, info.centreY * s, 0),
-  r: info.radius * s,
-});
-// Spread so that no miniature hides another from the hero's camera: the back row (dial, shelf)
-// stands far enough behind the front row (procession, arch), and the camera looks down steeply
-// enough, that each back piece rises clear above the one in front of it.
-const DIAL = mini(schedulepress.info, -0.27, -0.28, 0.64);
-const SHELF = mini(shopcurator.info, 0.28, -0.28, 0.56);
-const ROW = mini(wpdeveloper.info, -0.26, 0.25, 0.54);
-const ARCH = mini(hermizon.info, 0.27, 0.25, 0.44);
+export const cloud = portrait;
 
-/** Outside a miniature's bound by more than this, its bound's distance stands in. Wide enough that soft shadows and occlusion never read the stand in near a surface. */
-const GATE = 0.15;
+/** The silhouette, in the photo's square (SIDE metres, bottom on the plinth): the head and the shoulders. */
+const HEAD = { x: -0.02 * SIDE, y: 0.63 * SIDE, rx: 0.27 * SIDE, ry: 0.32 * SIDE };
+const SHOULDERS = { y: 0.13 * SIDE, hx: 0.47 * SIDE, hy: 0.16 * SIDE };
+/** Half thickness of the ghost slab, and its lift off the plinth top. */
+const HALF = 0.02;
+const LIFT = 0.025;
+/** The ellipsoid's distance scale back to a lower bound: its smallest semi axis. */
+const HEAD_SCALE = Math.min(HEAD.rx, HEAD.ry, HALF * 3);
 
 export const info: SculptureInfo = {
   id: 'hero',
-  // Holds the four miniatures' bounds (the shelf's reaches 0.65 m from this centre)
-  radius: 0.68,
-  centreY: 0.16,
-  plinth: [1.1, 0.16, 0.96],
+  // Bounds the cloud: the photo square plus its relief and sway
+  radius: 0.76,
+  centreY: 0.5 * SIDE,
+  plinth: [1.02, 0.14, 0.52],
   neon: 0xff3d9a,
-  view: { pitch: 0.48 },
-  // The framing box: the dial's top, and a margin either side of the plinth so the plinth and
-  // its shadow sit inside the frame
-  frame: { top: 0.44, halfWidth: 0.7 },
-  // The pink bar hangs low behind the back row, about a plinth's height over the dial
-  tube: { from: [-0.4, 0.5, -0.54], to: [0.4, 0.52, -0.54], radius: 0.013 },
+  // Nearly level, a portrait lens; no turntable (the cloud sways on its own)
+  view: { pitch: 0.05 },
+  frame: { top: 1.0 * SIDE, halfWidth: 0.56 },
+  // The pink bar hangs behind and just above his head, lighting the crown and the shoulders
+  tube: { from: [-0.48, 1.08, -0.46], to: [0.48, 1.1, -0.46], radius: 0.013 },
 };
 
-export const sdf = (p: d.v3f, t: number) => {
+export const sdf = (p: d.v3f, _t: number) => {
   'use gpu';
-  let res = d.vec2f(1e4, MATERIALS.plinth);
-
-  const pd = p - DIAL.at;
-  const bd = std.length(pd - DIAL.centre) - DIAL.r;
-  if (bd > GATE) {
-    res = pick(res, d.vec2f(bd, MATERIALS.plinth));
-  } else {
-    const m = schedulepressSdf(pd / DIAL.s, t + 3);
-    res = pick(res, d.vec2f(m.x * DIAL.s, m.y));
-  }
-
-  const ps = p - SHELF.at;
-  const bs = std.length(ps - SHELF.centre) - SHELF.r;
-  if (bs > GATE) {
-    res = pick(res, d.vec2f(bs, MATERIALS.plinth));
-  } else {
-    const m = shopcuratorSdf(ps / SHELF.s, t + 11);
-    res = pick(res, d.vec2f(m.x * SHELF.s, m.y));
-  }
-
-  const pr = p - ROW.at;
-  const br = std.length(pr - ROW.centre) - ROW.r;
-  if (br > GATE) {
-    res = pick(res, d.vec2f(br, MATERIALS.plinth));
-  } else {
-    const m = wpdeveloperSdf(pr / ROW.s, t + 5);
-    res = pick(res, d.vec2f(m.x * ROW.s, m.y));
-  }
-
-  const pa = p - ARCH.at;
-  const ba = std.length(pa - ARCH.centre) - ARCH.r;
-  if (ba > GATE) {
-    res = pick(res, d.vec2f(ba, MATERIALS.plinth));
-  } else {
-    const m = hermizonSdf(pa / ARCH.s, t);
-    res = pick(res, d.vec2f(m.x * ARCH.s, m.y));
-  }
-  return res;
+  const q = p - d.vec3f(0, LIFT, 0);
+  // The head: an ellipsoid, as a scaled sphere with its distance scaled back to a lower bound
+  const e = (q - d.vec3f(HEAD.x, HEAD.y, 0)) / d.vec3f(HEAD.rx, HEAD.ry, HALF * 3);
+  const head = sdSphere(e, 1) * HEAD_SCALE;
+  // The shoulders: a flat rounded slab the width of the photo
+  const shoulders = sdRoundedBox3d(q - d.vec3f(0, SHOULDERS.y, 0), d.vec3f(SHOULDERS.hx, SHOULDERS.hy, HALF), 0.04);
+  const k = 0.08;
+  const h = std.saturate(0.5 + (0.5 * (shoulders - head)) / k);
+  const body = std.mix(shoulders, head, h) - k * h * (1 - h);
+  return d.vec2f(body, MAT.ghost);
 };

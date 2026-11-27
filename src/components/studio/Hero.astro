@@ -1,11 +1,19 @@
 ---
 /**
  * Hero (#top). The first wall of the studio: the headline as huge display
- * type, the intro and the way in on the left, the first sculpture composed
- * into the 'hero' frame on the right, and the four readings along the foot
- * of the first viewport. The h1 is the LCP element: it rises in as one while
- * its lines brighten on a short stagger, from an already visible start, so
- * first paint is never delayed.
+ * type, the intro and the way in on the left, the sitter composed into the
+ * 'hero' frame on the right (his portrait, assembled live from particles on
+ * a low plinth under the key light: src/studio/sculptures/hero.ts and
+ * src/studio/clouds/portrait.ts; the poster is the same shot, rendered), and
+ * the four readings along the foot of the first viewport. The h1 is the LCP
+ * element: it rises in as one while its lines brighten on a short stagger,
+ * from an already visible start, so first paint is never delayed.
+ *
+ * Layouts: on phones the plate comes right after the headline (a 4:3 frame,
+ * its own phone poster), so the sitter is on the first screen; from 640 px the
+ * plate stands beside the headline in a 4:5 frame; from 1024 px the right
+ * column shares the grid's rows (subgrid) so the plate's bottom edge sits on
+ * the readings' rule and the caption on the numerals' line.
  */
 import { person, numbers } from './content';
 import { SHOT_IDS } from '../../studio/contract';
@@ -53,8 +61,12 @@ if (at > 0) {
 
     <div class="plate">
       <div class="frame" data-shot="hero" style="aspect-ratio: 4 / 5">
-        <img class="frame-poster" src="/studio/posters/hero.avif" alt="" loading="eager" fetchpriority="high" decoding="async" width="960" height="1200" />
-        <span class="frame-caption" aria-hidden="true">No. {shotNo}, a study in pink light</span>
+        <!-- The same shot captured twice: 4:3 for the phone frame, 4:5 above 640 px. -->
+        <picture class="frame-poster">
+          <source media="(max-width: 639.98px)" srcset="/studio/posters/hero-phone.avif" type="image/avif" width="960" height="720" />
+          <img src="/studio/posters/hero.avif" alt={`Portrait of ${person.name}, assembled from particles on a plinth under pink light`} loading="eager" fetchpriority="high" decoding="async" width="960" height="1200" />
+        </picture>
+        <span class="frame-caption" aria-hidden="true">No. {shotNo}, the sitter, in pink light</span>
         <span class="cue" aria-hidden="true"><span>Scroll</span><i></i></span>
       </div>
     </div>
@@ -103,6 +115,8 @@ if (at > 0) {
 
   .plate { margin-top: clamp(48px, 8vw, 72px); padding-bottom: 40px; }
   .plate .frame { margin-inline: auto; }
+  /* The poster is a <picture> (two captures of the shot); the image fills it like the single img did. */
+  .frame-poster img { width: 100%; height: 100%; object-fit: contain; }
 
   .readings {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px;
@@ -114,20 +128,25 @@ if (at > 0) {
 
   .cue { display: none; }
 
-  /* Mobile frame is square (a landscape plate on phones, so the still life starts within the
-     first screen instead of leaving its neon bar alone at the fold); desktop is a tall 4/5 plate. */
-  @media (max-width: 1023.98px) {
-    .plate .frame { aspect-ratio: 1 / 1 !important; }
-  }
+  /* Phones: the plate (a landscape 4:3 frame) follows the headline, before the intro and the
+     buttons, so the sitter's face is on the first screen instead of the neon bar alone at the fold. */
   @media (max-width: 639.98px) {
-    .plate { margin-top: 28px; }
+    .plate { order: 2; margin-top: 28px; padding-bottom: 40px; }
+    .body { order: 3; margin-top: 30px; }
+    .readings { order: 4; }
     .plate .frame { aspect-ratio: 4 / 3 !important; }
   }
 
+  /* Tablets: the plate stands beside the headline and the intro, a 4:5 frame in the right five
+     columns, so the sitter shares the first screen; the readings run under both. */
   @media (min-width: 640px) and (max-width: 1023.98px) {
-    .title { font-size: clamp(4.6rem, 11vw, 7rem); }
-    .readings { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .plate .frame { width: min(100%, 560px); margin-inline: auto 0; }
+    .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; grid-template-rows: auto auto auto auto; }
+    .kicker { grid-column: 1 / 8; grid-row: 1; }
+    .title { grid-column: 1 / 8; grid-row: 2; font-size: min(7.2vw, 5.6rem); }
+    .body { grid-column: 1 / 8; grid-row: 3; }
+    .plate { grid-column: 8 / -1; grid-row: 1 / 4; align-self: center; margin: 0; padding: 0 0 40px; }
+    .plate .frame { width: 100%; margin: 0; }
+    .readings { grid-column: 1 / -1; grid-row: 4; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
   @media (min-width: 1024px) {
@@ -149,25 +168,37 @@ if (at > 0) {
     .intro { max-width: 40ch; }
     .status { margin-top: clamp(14px, 2.2vh, 22px); }
     .ctas { margin-top: clamp(18px, 2.8vh, 28px); }
+    /* The space before the readings is the body's margin, not the readings': the rule then sits
+       exactly on the grid's last row line, which the plate's frame is aligned to. */
+    .body { margin-bottom: clamp(20px, 3vh, 36px); }
     .readings {
+      --r-pad: clamp(14px, 2.2vh, 20px);
+      --r-size: clamp(2.2rem, 1.2rem + 1.7vw, 3.2rem);
       grid-column: 1 / 8; grid-row: 4; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px;
-      margin-top: clamp(20px, 3vh, 36px); padding-top: clamp(14px, 2.2vh, 20px);
+      margin-top: 0; padding-top: var(--r-pad);
     }
-    .readings .n { font-size: clamp(2.2rem, 1.2rem + 1.7vw, 3.2rem); }
+    .readings .n { font-size: var(--r-size); }
     .readings .l { max-width: none; }
-    /* The plate takes the full height of the first viewport, inside the right gutter, so the
-       plinth and its shadow keep a margin from the screen's edge. */
+    /* The plate shares the grid's rows (subgrid) and its frame ends on the readings' rule: one
+       line across both columns. The frame is sized to leave the readings' row on the first screen,
+       inside the right gutter so the plinth's shadow keeps a margin from the screen's edge. */
     .plate {
-      grid-column: 8 / -1; grid-row: 1 / -1; align-self: center;
-      margin: 0; padding: 0 0 40px;
-      display: flex; justify-content: flex-end;
+      grid-column: 8 / -1; grid-row: 1 / -1;
+      margin: 0; padding: 0;
+      display: grid; grid-template-rows: subgrid; justify-items: end; align-items: end;
     }
     .plate .frame {
+      grid-row: 1 / 4;
       margin: 0;
-      width: min(100%, calc((100svh - var(--nav-h) - 128px) * 0.8));
+      width: min(100%, calc((100svh - var(--nav-h) - 200px) * 0.8));
+    }
+    /* The caption and the Scroll cue sit on the numerals' baseline (the readings' top padding plus
+       the numeral's baseline inside its 0.9 line box, less the caption's own descent). */
+    .plate .frame-caption, .cue {
+      bottom: calc(-1 * (clamp(14px, 2.2vh, 20px) + 0.74 * clamp(2.2rem, 1.2rem + 1.7vw, 3.2rem)) + 3px);
     }
     .cue {
-      position: absolute; right: var(--gutter); bottom: -28px;
+      position: absolute; right: var(--gutter);
       display: inline-flex; align-items: center; gap: 10px;
       font: 500 0.74rem/1 var(--f-sans); letter-spacing: 0.04em; color: var(--ink-3);
     }

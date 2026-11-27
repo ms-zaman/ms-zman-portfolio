@@ -6,6 +6,7 @@
  */
 import { roles, person } from './content';
 import { SHOT_IDS } from '../../studio/contract';
+import Stamp from './Stamp.astro';
 const shotNo = SHOT_IDS.indexOf('experience') + 1;
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 ---
@@ -32,10 +33,10 @@ const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
             <li class={`role settle${r.now ? ' is-now' : ''}`}>
               <div class="role-when">
                 <span class="when">{r.when}</span>
-                {r.now && <span class="tag">Now</span>}
+                {r.now && <Stamp text="Now" ink="clay" tilt={-3} class="now-stamp" />}
               </div>
               <div class="role-main">
-                <h3 class="role-title">{r.role}</h3>
+                <h3 class="role-title">{r.role}<span class="sr-only">, {r.co}</span></h3>
                 <p class="role-co"><em>{r.co}</em><span class="sep" aria-hidden="true">·</span>{r.city}</p>
                 <p class="role-desc">{r.desc}</p>
                 {r.points && (
@@ -79,9 +80,12 @@ const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
   .role:first-child { padding-top: 0; border-top: 0; }
   .role-when { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 0.55em; }
   .when { font: 600 var(--step--1)/1.3 var(--f-sans); letter-spacing: 0.04em; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* The current role is stamped NOW (Stamp.astro) where the tag used to sit. */
+  .role-when :global(.now-stamp) { --stamp-size: 0.7rem; margin-left: 2px; }
 
-  .role-title { margin: 0; font: 400 var(--step-3)/0.95 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
-  .role:not(.is-now) .role-title { font-size: var(--step-2); line-height: 1.02; }
+  /* One step under the room's h2 (step 3): the current role a little larger than the past ones. */
+  .role-title { margin: 0; font: 400 var(--step-2)/1.02 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
+  .role.is-now .role-title { font-size: calc(var(--step-2) * 1.18); line-height: 0.98; }
   .role-co { margin: 10px 0 0; font-size: var(--step-1); color: var(--ink-2); }
   .role-co em { font: italic 400 1.12em/1 var(--f-display); color: var(--ink); }
   .sep { margin-inline: 0.5em; color: var(--ink-3); }

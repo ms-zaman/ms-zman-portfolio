@@ -339,9 +339,11 @@ const liHandle = person.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\
     }, 2200);
   });
 
-  // The time where the reply comes from.
-  const clock = document.querySelector<HTMLElement>('[data-clock]');
-  const clockTime = document.querySelector<HTMLElement>('[data-clock-time]');
+  // The time where the reply comes from. Scoped to this section: the departures board has its own
+  // [data-clock] earlier in the page (scripts/flaps.ts owns that one).
+  const contact = document.getElementById('contact');
+  const clock = contact?.querySelector<HTMLElement>('[data-clock]') ?? null;
+  const clockTime = contact?.querySelector<HTMLElement>('[data-clock-time]') ?? null;
   if (clock && clockTime) {
     try {
       const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit' });

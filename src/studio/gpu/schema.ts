@@ -28,7 +28,13 @@ export const CYC = { wall: 2.7, fillet: 1.7 } as const;
  * (veiled, most at the rim) to whatever is inside or behind; build it as a thin shell
  * (abs(sdf) - wall). Sculptors import MAT from here for it.
  */
-export const MAT = { ...MATERIALS, cyc: 8, glass: 9 } as const;
+export const MAT = { ...MATERIALS, cyc: 8, glass: 9, ghost: 10 } as const;
+/*
+ * `ghost` (10) is a shadow proxy for a particle cloud: camera rays and mirrors pass straight
+ * through it (it is never drawn), but to the key light it is a veil, like glass, so a standing
+ * point cloud casts a soft shadow on its plinth and the floor. Build it as a thin slab the shape
+ * of the cloud's silhouette, lifted a little off the plinth (see shade.ts, GHOST_SHADOW).
+ */
 
 /**
  * The page ground, --studio (#dfe0e4), in linear light. The cyclorama is lit to exactly this
@@ -84,3 +90,38 @@ export const Slot = d.struct({
   misc: d.vec4f,
 });
 export type SlotValue = d.Infer<typeof Slot>;
+
+/**
+ * The particle cloud (particles.ts): one per page, the hero's portrait. `origin` is the world
+ * point the cloud's local space hangs from (its slot's x, the plinth top, z 0). `time` is the
+ * cloud's own clock, seconds since it first came near the viewport, frozen while motion is
+ * paused. `cursor` is the world point under the mouse on the cloud's plane and `cursorOn` 1 while
+ * a mouse is over the page. `count` is the dots in use. `spread` is the radius the seed kernel
+ * scatters dots over (0 seeds them at rest, for posters).
+ */
+export const Cloud = d.struct({
+  origin: d.vec3f,
+  time: d.f32,
+  cursor: d.vec3f,
+  cursorOn: d.f32,
+  count: d.u32,
+  spread: d.f32,
+  dt: d.f32,
+  pad: d.f32,
+});
+export type CloudValue = d.Infer<typeof Cloud>;
+
+/**
+ * One dot of a cloud, from its formation (CPU): `home` is where it belongs in the sculpture's
+ * local space (metres) and its radius in w; `tone` is (material id, arrival delay in seconds,
+ * a random seed 0..1, unused).
+ */
+export const Dot = d.struct({
+  home: d.vec4f,
+  tone: d.vec4f,
+});
+/** A dot's moving state: world position (xyz) and velocity (xyz), metres and metres per second. */
+export const Mote = d.struct({
+  position: d.vec4f,
+  velocity: d.vec4f,
+});

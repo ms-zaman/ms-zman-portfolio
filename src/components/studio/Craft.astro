@@ -35,7 +35,7 @@ const count = words[craft.length] ?? String(craft.length);
             <span class="idx" aria-hidden="true">{numerals[i]}</span>
             <div class="body">
               <h3 class="name">{c.name}</h3>
-              <p class="badge"><span class="tag">{c.badge}</span></p>
+              <p class="badge">{c.badge.split(' · ').map((b, k) => <span class:list={['tag', { more: k > 0 }]}>{b}</span>)}</p>
               <p class="desc">{c.desc}</p>
               {c.href && (
                 <a class="link go" href={c.href} target="_blank" rel="noopener">
@@ -102,8 +102,10 @@ const count = words[craft.length] ?? String(craft.length);
     font: 400 var(--step-2)/1.02 var(--f-display);
     letter-spacing: -0.015em;
   }
-  .badge { margin: 14px 0 0; }
-  .badge .tag { white-space: normal; text-align: left; }
+  /* A badge with a middle dot is set as separate single line tags, so no pill ever wraps on a phone. */
+  .badge { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .badge .tag { text-align: left; }
+  .badge .tag.more::before { display: none; }
   .desc {
     margin: 18px 0 0;
     color: var(--ink-2);

@@ -44,7 +44,6 @@ export const SHOT_IDS = [
   'case-shopcurator',
   'case-schedulepress',
   'case-wpdeveloper',
-  'shipped',             // seven releases
   'craft',               // four smaller builds
   'expertise',           // six methods
   'lab',                 // the notebook: experiments
@@ -118,6 +117,28 @@ export interface SculptureInfo {
 }
 
 /**
+ * A particle cloud (added by the renderer): a formation of dots that stands in a shot alongside
+ * (or instead of) its distance function, as the hero's portrait does. A sculpture module may
+ * `export const cloud: CloudSpec`; the renderer builds its dots once on the CPU, uploads them
+ * and runs the particle pass while that shot's frame is near. One cloud per page for now.
+ */
+export interface CloudSpec {
+  id: ShotId;
+  /**
+   * Builds up to `count` dots. Returns `data`, 8 floats per dot: target x, y, z in the
+   * sculpture's local space (metres, origin at the plinth top centre, y up, within the bounding
+   * sphere), radius in metres, a MATERIALS id (ink, clay, cobalt, glaze, frosted, plinth or
+   * chrome), the arrival delay in seconds (when the dot starts its flight to its target), a
+   * random seed 0..1, and 0. `count` is how many dots `data` holds (at most the `count` asked).
+   */
+  build(count: number): Promise<CloudDots>;
+}
+export interface CloudDots {
+  data: Float32Array;
+  count: number;
+}
+
+/**
  * How a sculpture module looks (TypeScript shape; the distance function's exact
  * TypeGPU signature is fixed by the renderer builder in ENGINE NOTES):
  *
@@ -151,6 +172,9 @@ export interface SculptureInfo {
  *   src/studio/gpu/shade.ts     light and materials, the tracer.
  *   src/studio/gpu/layout.ts    where each slot's plinth, sculpture and tube stand.
  *   src/studio/gpu/kit.ts       helpers for sculptors: pick, rotX/rotY/rotZ, pulse.
+ *   src/studio/gpu/particles.ts the particle pass: a point cloud composited with the raymarch.
+ *   src/studio/clouds/*.ts      formations: CPU code that turns a source (the portrait photo)
+ *                               into dots for the particle pass.
  *
  * THE SDF SIGNATURE (exact)
  *   export const sdf = (p: d.v3f, t: number) => { 'use gpu'; ...; return d.vec2f(distance, material); };
@@ -178,12 +202,18 @@ export interface SculptureInfo {
  *   is the fallback). info.tube (optional, added by the renderer) moves the tube or turns it into
  *   a hidden light; see SculptureInfo.
  *
- * MATERIALS (the renderer's shading per id; 8 = cyc is the renderer's own)
+ * MATERIALS (the renderer's shading per id; 8 = cyc, 9 = glass and 10 = ghost are the renderer's own)
  *   plinth: warm plaster, matte. clay: rough terracotta with light wrap. cobalt and glaze:
  *   coloured body + clearcoat reflecting the studio and the softbox. chrome: a real mirror (one
  *   reflected ray, traced through the same field, then the studio and lights). frosted: bright,
  *   wrapped light with the cove showing through the rim. neon: emissive in the section's colour
  *   (brightened by the pulse; the only thing that blooms). ink: satin near black.
+ *   ghost (MAT.ghost from gpu/schema.ts): a shadow proxy that is never drawn. Camera rays and
+ *   mirrors step through it; to the key light it is a veil (GHOST_SHADOW of the light passes), and
+ *   it barely occludes. It gives a particle cloud a soft cast shadow and contact shade. Build it as
+ *   a thin slab (half thickness ~0.02 m) the shape of the cloud's silhouette, lifted ~0.02 m off
+ *   the plinth: the march crosses a ghost in steps no longer than 0.02 m, so it cannot land inside
+ *   a plinth that close under it.
  *
  * FRAMES AND CAMERA (director.ts)
  *   Each .frame[data-shot] is measured (live rects for frames near the viewport, every frame,
@@ -210,6 +240,15 @@ export interface SculptureInfo {
  *      plane, wall plane, quarter cylinder); only rays crossing an active plinth's box or a
  *      sculpture's bounding sphere march (110 steps max); tubes are intersected exactly. Pieces
  *      get normals, 5 tap occlusion and a 32 step soft shadow; chrome traces one bounce.
+ *      The march also writes the first hit's distance into a depth24plus target (distance /
+ *      DEPTH_FAR, 60 m; the open front writes 1) for the particle pass.
+ *   2b. The PARTICLE PASS (particles.ts), only while the cloud's shot is near: a compute step
+ *      (or the seed kernel) then an instanced draw of camera facing discs into the same HDR target,
+ *      loaded, straight alpha blended, depth tested (no depth write) against the march's depth,
+ *      so the floor, the plinth and the pieces occlude the dots correctly. Each disc is shaded as a
+ *      tiny sphere of its material by the same shadeSurface as the pieces (key, bounce, tube spill,
+ *      clearcoat), with a little contact shade for dots low in the cloud. Discs never draw smaller
+ *      than about a rendered pixel, with a one pixel soft edge.
  *   3. Bloom (neon only, chroma keyed), final pass (tone: identity up to 0.8, then a soft shoulder,
  *      so the empty cove encodes to exactly #dfe0e4; a whisper of grain; no vignette) into rgba8,
  *      then FXAA, which also upscales to the canvas.
@@ -226,6 +265,42 @@ export interface SculptureInfo {
  *   SHAPE THAT MATTERS: the field loops over the 1 to 3 active slots (view.lo..hi) reading the
  *   slot table, and dispatches to each DISTINCT sdf with an unrolled `if`. An earlier chain of
  *   one function per slot cost twice the frame time. Keep sculpture code lean.
+ *
+ * PARTICLE CLOUDS (particles.ts, mount.ts; the hero's portrait is the one on the page)
+ *   A cloud is a FORMATION of dots standing in a shot, next to (or instead of) its distance
+ *   function. Data: DOTS (from the formation, uploaded once: home position in the sculpture's
+ *   local space, radius, material, arrival delay, seed) and MOTES (position and velocity, on the
+ *   GPU only). Each frame a compute step springs every mote toward its GOAL: its home, breathing
+ *   (a slow swell about the chest) and swaying (a slow yaw), plus a tiny drift of its own, pushed
+ *   aside by the cursor (dropped onto the cloud's plane z = 0 through the camera) within
+ *   REPEL_RADIUS. Dots wait where they were seeded until their delay, then fly in: the spring is a
+ *   little under critical and settles in about a second, so with SCATTER 0.8 m and delays spread
+ *   over ~1.2 s the portrait is whole in about two seconds. The cloud's clock (Cloud.time) runs
+ *   with the studio's: it stops while motion is paused (the step is skipped, so the cloud freezes
+ *   exactly) and while no frame is near; while the cloud's own frame is not near the viewport the
+ *   pass does not run at all. In capture mode the dots are seeded AT REST (spread 0) and never
+ *   stepped: the poster shows the settled portrait at time 0, and html[data-studio-captured]
+ *   waits for the cloud to be uploaded first. Counts: DOTS_WIDE 30k, DOTS_NARROW 18k (under 760 px),
+ *   DOTS_CAPTURE 34k (mount.ts). Cost on an M2 at 1440x900: the particle pass is inside the same
+ *   frame budget (GPU timestamps ~7 ms at 60 Hz, which read 2 to 3 times high; the adaptive scale
+ *   stays at 1).
+ *
+ * ADDING A PARTICLE FORMATION
+ *   1. src/studio/clouds/<name>.ts exports a `CloudSpec` (contract.ts): `id` = the shot, and
+ *      `build(count)` resolving to `{ data, count }`, `data` 8 floats per dot: home x, y, z in the
+ *      sculpture's local space (metres, origin at the plinth top centre, y up; keep it inside
+ *      info.centreY/info.radius so the camera frames it and the march evaluates the slot), radius
+ *      in metres, a MATERIALS id (ink, clay, cobalt, glaze, frosted, plinth or chrome; never
+ *      neon), the arrival delay in seconds, a random seed 0..1, and 0. Build it from anything
+ *      (an image via a 2D canvas, text, a function); it runs once, behind the capability gate,
+ *      after the shader compiled. Choose materials that read on the pale grey: ink, clay and
+ *      cobalt carry the form; glaze only for highlights, never the whole silhouette.
+ *   2. The shot's sculpture module (src/studio/sculptures/<shot>.ts) adds `export const cloud =
+ *      <formation>;` and gives the cloud a GHOST in its `sdf` (see MATERIALS) so it casts a
+ *      shadow; a plinth from info.plinth as usual. Nothing else: mount.ts finds the first
+ *      registered sculpture with a `cloud` and runs it. ONE cloud per page for now (one dot
+ *      table); a second formation means a cloud per slot in particles.ts and mount.ts.
+ *   3. Re render that shot's poster (CAPTURE MODE below): the capture seeds the dots at rest.
  *
  * DEV
  *   ?studio-stats   overlay with GPU timestamps, render size and scale (dev server only).

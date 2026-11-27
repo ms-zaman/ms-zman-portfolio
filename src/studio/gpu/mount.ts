@@ -13,7 +13,7 @@ import { SHOT_IDS, type ShotId } from '../contract.ts';
 import { LINEUP } from '../registry.ts';
 import { activeSlots, blend, camera, compose, progress, smooth, type Pose, type Rect } from './director.ts';
 import { place, type Placed, type Vec3 } from './layout.ts';
-import { createScene, type Pilot, type PilotFrame, type SceneOptions, type StudioScene } from './scene.ts';
+import { createScene, type CloudFrame, type Pilot, type PilotFrame, type SceneOptions, type StudioScene } from './scene.ts';
 import { SLOTS, type SlotValue } from './schema.ts';
 
 export interface MountOptions {
@@ -58,6 +58,12 @@ const NUDGE_CAMERA = 0.018;
 /** Contact pulse: the strongest it stacks to and how fast it fades (1/s). */
 const PULSE_MAX = 3;
 const PULSE_DECAY = 2.4;
+/** Dots in the particle cloud on wide and narrow screens, and for a poster capture. */
+const DOTS_WIDE = 30_000;
+const DOTS_NARROW = 18_000;
+const DOTS_CAPTURE = 34_000;
+/** How far from their targets the dots start, metres; they settle within about two seconds. */
+const SCATTER = 0.8;
 
 const CAPTURE_STYLE = `
 html[data-studio-capture], html[data-studio-capture] body { overflow: hidden !important; height: 100% !important; scroll-behavior: auto !important; }
@@ -122,6 +128,15 @@ export function mount(options: MountOptions): Mounted {
   let destroyed = false;
   let live = false;
   let frozen = false;
+  // The particle cloud: the first sculpture that exports one (the hero's portrait)
+  const cloudSlot = LINEUP.findIndex((s) => s.cloud);
+  const cloudSpec = cloudSlot >= 0 ? LINEUP[cloudSlot].cloud : undefined;
+  const cloudCaptured = !!captured && !!cloudSpec && captured.dataset.shot === cloudSpec.id;
+  let cloudReady = false;
+  let cloudTime = 0;
+  let cloudSeed: number | null = null;
+  /** The capture's "ready" mark, held until the cloud has been uploaded and seeded. */
+  let captureReady: (() => void) | undefined;
   /** No frame near the viewport (reading long text, the footer): idle motion holds, so a settled studio draws nothing. */
   let offscreen = false;
   const visible = new Set<Element>();
@@ -141,7 +156,7 @@ export function mount(options: MountOptions): Mounted {
   let time = 0;
   let place01 = -1; // the reader's eased place in the studio (index into `tracked` + progress)
   let pulse = 0;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, px: 0, py: 0, on: false };
   let scale = 0.7;
   let scaleTouched = false;
   // Dev only: ?studio-scale=<0..1> pins the render scale, to measure frame cost against it
@@ -304,11 +319,50 @@ export function mount(options: MountOptions): Mounted {
         slotValues[k].misc = d.vec4f((placed[k].info.view?.spin ?? 0) * time, kinds[k], placed[k].x, 0);
       }
 
-      const signature = [cam.origin, cam.forward, [cam.focal, ...cam.principal, pulse, time, vw, vh, lo, hi]]
+      // The particle cloud: only while its shot's frame is near the screen. Its clock runs with
+      // the studio's (held while frozen or off screen, and at 0 for a capture); the cursor is
+      // dropped onto the cloud's plane (z = 0) through the camera.
+      let cloudFrame: CloudFrame | null = null;
+      if (cloudSpec && cloudReady) {
+        const slot = placed[cloudSlot];
+        const t = tracked.find((x) => x.slot === slot);
+        const near = captured
+          ? cloudCaptured
+          : !!t && cloudSlot >= lo && cloudSlot <= hi && t.rect.top < vh * 1.6 && t.rect.top + t.rect.height > -vh * 0.6;
+        if (near) {
+          const stepping = !idle && !captured;
+          if (stepping) cloudTime += step;
+          const cursor: Vec3 = [slot.x, slot.plinthTop + 0.5, 0];
+          let cursorOn = false;
+          if (stepping && pointer.on) {
+            const dx = pointer.px - cam.principal[0];
+            const dy = cam.principal[1] - pointer.py;
+            const dir: Vec3 = [0, 1, 2].map((c) => cam.forward[c] * cam.focal + cam.right[c] * dx + cam.up[c] * dy) as Vec3;
+            if (dir[2] < -1e-6) {
+              const along = -cam.origin[2] / dir[2];
+              cursor[0] = cam.origin[0] + dir[0] * along;
+              cursor[1] = cam.origin[1] + dir[1] * along;
+              cursor[2] = 0;
+              cursorOn = true;
+            }
+          }
+          cloudFrame = {
+            origin: [slot.x, slot.plinthTop, 0],
+            time: cloudTime,
+            dt: stepping ? step : 0,
+            cursor,
+            cursorOn,
+            seed: cloudSeed,
+          };
+          cloudSeed = null;
+        }
+      }
+
+      const signature = [cam.origin, cam.forward, [cam.focal, ...cam.principal, pulse, time, vw, vh, lo, hi], cloudFrame ? [cloudTime, ...cloudFrame.cursor, cloudFrame.dt] : []]
         .flat()
         .map((v) => v.toFixed(4))
         .join(',');
-      const moving = signature !== last || !slotsSent;
+      const moving = signature !== last || !slotsSent || cloudFrame?.seed != null;
       last = signature;
       const slots = moving ? slotValues : null;
       slotsSent = true;
@@ -331,8 +385,29 @@ export function mount(options: MountOptions): Mounted {
         },
         slots,
         moving,
+        cloud: cloudFrame,
       };
     },
+  };
+
+  /** Builds the cloud's formation on the CPU and uploads it; the dots are then seeded on the next near frame. */
+  const buildCloud = async (stage: StudioScene) => {
+    if (!cloudSpec) return;
+    const narrow = screen.width < 760;
+    const want = Math.min(stage.cloud.capacity, captured ? DOTS_CAPTURE : narrow ? DOTS_NARROW : DOTS_WIDE);
+    try {
+      const dots = await cloudSpec.build(want);
+      if (destroyed) return;
+      stage.cloud.upload(dots.data, dots.count);
+      cloudSeed = captured ? 0 : SCATTER;
+      cloudTime = 0;
+      cloudReady = true;
+    } catch (error) {
+      console.warn('[studio] the particle cloud stays off:', error);
+    } finally {
+      captureReady?.();
+      captureReady = undefined;
+    }
   };
 
   // ---- Adaptive render scale: keep the GPU comfortably inside a 60 Hz frame ----
@@ -364,7 +439,13 @@ export function mount(options: MountOptions): Mounted {
     }
   };
 
-  const sceneOptions: SceneOptions = { lineup: LINEUP, pilot, scale: () => scale };
+  const narrowStart = screen.width < 760;
+  const sceneOptions: SceneOptions = {
+    lineup: LINEUP,
+    pilot,
+    scale: () => scale,
+    dots: cloudSpec ? (captured ? DOTS_CAPTURE : narrowStart ? DOTS_NARROW : DOTS_WIDE) : 0,
+  };
   const hosted = web.host(createScene, sceneOptions, {
     canvas,
     alphaMode: 'opaque',
@@ -373,6 +454,7 @@ export function mount(options: MountOptions): Mounted {
     attach: (stage) => {
       scene = stage.scene;
       measure();
+      void buildCloud(stage.scene);
       if (import.meta.env.DEV) (window as unknown as { __studio: unknown }).__studio = { stats: stage.scene.stats, get scale() { return scale; } };
     },
     onFrame: (stage, frame) => {
@@ -382,9 +464,16 @@ export function mount(options: MountOptions): Mounted {
       live = true;
       onLive();
       if (captured) {
-        window.setTimeout(() => {
-          document.documentElement.dataset.studioCaptured = 'ready';
-        }, 1200);
+        // A frame with its own GPU program (the Notebook's dish, src/scripts/studio-dish.ts) claims the
+        // capture by setting html[data-studio-capture-hold]; it then marks ready itself, after the studio
+        if (document.documentElement.dataset.studioCaptureHold !== undefined) return;
+        const mark = () =>
+          window.setTimeout(() => {
+            document.documentElement.dataset.studioCaptured = 'ready';
+          }, 1200);
+        // A capture of the cloud's own shot waits for the cloud to be uploaded and seeded first
+        if (cloudCaptured && !cloudReady) captureReady = mark;
+        else mark();
       }
     },
     onError: (error) => {
@@ -417,10 +506,14 @@ export function mount(options: MountOptions): Mounted {
     if (e.pointerType !== 'mouse') return;
     pointer.tx = (e.clientX / Math.max(screen.width, 1) - 0.5) * 2;
     pointer.ty = (e.clientY / Math.max(screen.height, 1) - 0.5) * 2;
+    pointer.px = e.clientX;
+    pointer.py = e.clientY;
+    pointer.on = true;
   });
   listen(document, 'mouseleave', () => {
     pointer.tx = 0;
     pointer.ty = 0;
+    pointer.on = false;
   });
 
   listen(window, 'studio:pulse', (event) => {

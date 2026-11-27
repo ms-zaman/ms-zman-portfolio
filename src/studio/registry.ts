@@ -9,11 +9,10 @@
  *      sculpture stands at its shot's place in SHOT_IDS. One entry per shot id.
  */
 import type { d } from 'typegpu';
-import { SHOT_IDS, type SculptureInfo, type ShotId } from './contract.ts';
+import { SHOT_IDS, type CloudSpec, type SculptureInfo, type ShotId } from './contract.ts';
 import * as placeholder from './sculptures/placeholder.ts';
 // ---- SCULPTOR IMPORTS: add one line per sculpture below ----
 import * as contact from './sculptures/contact.ts';
-import * as shipped from './sculptures/shipped.ts';
 import * as craft from './sculptures/craft.ts';
 import * as lab from './sculptures/lab.ts';
 import * as experience from './sculptures/experience.ts';
@@ -29,6 +28,8 @@ export type SculptureSdf = (p: d.v3f, t: number) => d.v2f;
 export interface Sculpture {
   readonly info: SculptureInfo;
   readonly sdf: SculptureSdf;
+  /** Optional: a particle cloud standing in this shot (see CloudSpec in contract.ts). */
+  readonly cloud?: CloudSpec;
 }
 
 /* ======================== SCULPTURES: APPEND YOUR ENTRY ======================== */
@@ -36,7 +37,6 @@ export const SCULPTURES: readonly Sculpture[] = [
   lab,
   experience,
   contact,
-  shipped,
   craft,
   expertise,
   protocol,
@@ -55,7 +55,6 @@ const SECTION_NEON: Record<ShotId, number> = {
   'case-shopcurator': 0xb6ff2e,
   'case-schedulepress': 0xffad1f,
   'case-wpdeveloper': 0x9b6bff,
-  shipped: 0xb6ff2e,
   craft: 0x19e3ff,
   expertise: 0xffad1f,
   lab: 0x9b6bff,

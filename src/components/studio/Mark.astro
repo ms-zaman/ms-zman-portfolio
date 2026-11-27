@@ -1,0 +1,81 @@
+---
+/**
+ * A china marker mark on a contact sheet: decorative, always aria-hidden.
+ *
+ *   kind="circle"  a wobbly grease pencil ring with a small gap, drawn around
+ *                  whatever it is placed in (absolute, slightly larger than its
+ *                  positioned parent). Stroke stays 2.5 px at any size.
+ *   kind="tick"    a short tick, absolute at the parent's bottom right corner.
+ *   kind="note"    a two word margin note in the Instrument Serif italic voice
+ *                  (not a script font), tilted a little.
+ *
+ * The circle and tick draw themselves in (under a second) when an ancestor
+ * `.settle` comes into view, only when motion is not reduced and the studio
+ * motion is not paused; otherwise they are simply there.
+ *
+ * Props: kind (required), text (note only), tilt in degrees (note only, -3.5),
+ * class.
+ */
+interface Props {
+  kind: 'circle' | 'tick' | 'note';
+  text?: string;
+  tilt?: number;
+  class?: string;
+}
+const { kind, text = '', tilt = -3.5, class: cls } = Astro.props;
+// Two passes of the same ring, slightly apart, the way a waxy pencil doubles its line.
+const RING = 'M23 17 C 46 3, 94 7, 96 44 C 98 82, 62 101, 30 95 C 4 90, -2 52, 14 29';
+const RING_GHOST = 'M26 20 C 50 7, 91 10, 93 45 C 95 79, 60 97, 32 92 C 8 87, 2 54, 17 33';
+---
+{kind === 'circle' && (
+  <svg class:list={['mark', 'circle', cls]} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path class="ghost" d={RING_GHOST} pathLength="100" />
+    <path class="lead" d={RING} pathLength="100" />
+  </svg>
+)}
+{kind === 'tick' && (
+  <svg class:list={['mark', 'tick', cls]} viewBox="0 0 32 26" aria-hidden="true" focusable="false">
+    <path class="lead" d="M3 13 C 8 16, 11 19, 13.5 23 C 17 15, 22 8, 30 3" pathLength="100" />
+  </svg>
+)}
+{kind === 'note' && (
+  <span class:list={['mark', 'note', cls]} style={`--tilt: ${tilt}deg`} aria-hidden="true">{text}</span>
+)}
+
+<style>
+  .mark { pointer-events: none; }
+  svg.mark { overflow: visible; display: block; }
+  svg.mark path {
+    fill: none;
+    stroke: var(--clay);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  /* A replaced element keeps its intrinsic size under `inset`, so the ring is sized explicitly. */
+  .circle { position: absolute; left: -8%; top: -9%; width: 116%; height: 118%; }
+  .circle .lead { stroke-width: 2.5px; stroke-opacity: 0.92; }
+  .circle .ghost { stroke-width: 1px; stroke-opacity: 0.4; }
+  .tick { position: absolute; right: -7px; bottom: -5px; width: 26px; height: 21px; }
+  .tick .lead { stroke-width: 2.75px; stroke-opacity: 0.95; }
+
+  .note {
+    display: inline-block;
+    font: italic 400 1.1rem / 1.1 var(--f-display);
+    letter-spacing: -0.005em;
+    color: var(--clay);
+    transform: rotate(var(--tilt));
+    transform-origin: 0 100%;
+    white-space: nowrap;
+    mix-blend-mode: multiply;
+  }
+
+  /* Draw in once, under a second, when the mark's section settles into view. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .lead { stroke-dasharray: 100; stroke-dashoffset: 100; }
+    :global(html.js) :global(.settle.in) .lead { animation: mark-draw 0.8s var(--ease) 0.25s forwards; }
+    :global(html.js) :global(.settle.in) .tick .lead { animation-duration: 0.4s; animation-delay: 0.7s; }
+    :global(html.js body[data-motion='paused']) .lead { animation-duration: 0s; animation-delay: 0s; }
+  }
+  @keyframes mark-draw { to { stroke-dashoffset: 0; } }
+</style>

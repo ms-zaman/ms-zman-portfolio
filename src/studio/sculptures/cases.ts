@@ -5,8 +5,8 @@
  *                 down, six clay beads resting under the arch (one per plugin).
  *   shopcurator   22 small rounded blocks in off white glaze, three in cobalt, stacked as a
  *                 stepped shelf; the 22nd floats a breath above the tallest column.
- *   schedulepress a chrome dial standing upright in a black foot: 20 ticks, a cobalt hand
- *                 turning slowly.
+ *   schedulepress a dial standing upright in a black foot: a chrome bezel around a glazed off
+ *                 white face, 20 ticks, a cobalt hand turning slowly.
  *   wpdeveloper   five thin slabs in a slow procession through a chrome gate, frosted before it
  *                 and cobalt glazed after it; each slab rises from the plinth and sinks again at the end.
  *
@@ -203,11 +203,12 @@ export const schedulepressSdf = (p: d.v3f, t: number) => {
   const q = rotY(p, 0.36 + std.sin(t * 0.22) * 0.26);
   const c = q - d.vec3f(0, DIAL.y, 0);
   const z = std.abs(c.z); // both faces alike
-  // The dial: a chrome bezel ring and the recessed face it holds
-  const ring = sdTorus(d.vec3f(c.x, c.z, c.y), DIAL.r - DIAL.bezel, DIAL.bezel);
+  // The dial: a chrome bezel ring and the recessed face it holds. The face is glazed ceramic, not
+  // a mirror: a chrome face reflected the open front of the studio as a hard edged dark band
+  let res = d.vec2f(sdTorus(d.vec3f(c.x, c.z, c.y), DIAL.r - DIAL.bezel, DIAL.bezel), MATERIALS.chrome);
   const faceE = d.vec2f(std.length(d.vec2f(c.x, c.y)) - (DIAL.r - DIAL.bezel), z - DIAL.face);
   const face = std.min(std.max(faceE.x, faceE.y), 0) + std.length(std.max(faceE, d.vec2f(0)));
-  let res = d.vec2f(std.min(ring, face), MATERIALS.chrome);
+  res = pick(res, d.vec2f(face, MATERIALS.glaze));
   // Twenty ticks, every fifth longer
   const a = std.atan2(c.x, c.y);
   const k = std.round(a / SECTOR);

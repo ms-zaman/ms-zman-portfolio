@@ -1,11 +1,22 @@
 ---
 /**
- * 05 #lab "Notebook" (violet). The lab entries hang as exhibit labels beside
- * the 'lab' frame, each with an honest state tag; links only where the entry
- * has one. A "Currently" card closes the wall.
+ * 05 #lab "Notebook" (violet). The lab entries hang as exhibit labels beside the 'lab' frame,
+ * each with an honest state tag; links only where the entry has one. In the frame, on the studio
+ * bench, a petri dish: a Physarum slime mould (src/studio/dish/*, its own small GPU program behind
+ * the same gate, mounted by src/scripts/studio-dish.ts only when the frame is near) grows from
+ * the centre to the six entries, laid in the agar as clay flakes. The DOM labels over the dish
+ * come from the same food list the GPU reads (src/studio/dish/foods.ts), so a label can never
+ * drift from its flake; each links to its entry below. Without the live dish the frame's poster
+ * shows. A "Currently" card closes the wall.
+ *
+ * Label placement: the chip hangs above or below its flake on a hairline leader and is shifted
+ * sideways by its own horizontal position (translateX(-px%)), so a chip near the right rim grows
+ * leftward and can never leave the dish at any width. Crumbs sit beside their flake, pointing
+ * inward near the rim.
  */
 import { lab, now } from './content';
 import { SHOT_IDS } from '../../studio/contract';
+import { DISH_RADIUS, entryId, foods } from '../../studio/dish/foods';
 const shotNo = SHOT_IDS.indexOf('lab') + 1;
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
@@ -14,6 +25,14 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
 const linkText = (href: string) =>
   href.includes('github.com') ? 'Source on GitHub' : href.startsWith('/blog') ? 'Read on the blog' : 'Visit';
 const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+
+/** Dish coordinates (unit rim) to a percentage of the square frame. */
+const pct = (v: number) => +((v * DISH_RADIUS * 0.5 + 0.5) * 100).toFixed(2);
+const labels = foods.map((f) => {
+  const px = pct(f.at[0]);
+  const py = pct(f.at[1]);
+  return { ...f, style: `--px:${px}%;--py:${py}%;--shift:${-px}%` };
+});
 ---
 <section id="lab" class="room notebook" style="--neon: var(--neon-violet)" aria-labelledby="lab-title">
   <div class="wrap">
@@ -28,13 +47,28 @@ const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
       <div class="nb-stage">
         <div class="frame" data-shot="lab" style="aspect-ratio: 1 / 1">
           <img class="frame-poster" src="/studio/posters/lab.avif" alt="" loading="lazy" decoding="async" width="1200" height="1200" />
-          <span class="frame-caption" aria-hidden="true">No. {shotNo}, the notebook</span>
+          <div class="dish" data-dish data-state="poster">
+            <canvas class="dish-canvas" aria-hidden="true"></canvas>
+            <ul class="dish-foods" aria-label="Entries in the dish">
+              {labels.map((l) => (
+                <li class:list={['food', l.size, l.dir]} style={l.style}>
+                  <span class="mark" aria-hidden="true"></span>
+                  <a class="tag chip" href={l.href} data-state={stateKey(l.state)}>{l.name}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <span class="frame-caption" aria-hidden="true">No. {shotNo}, the dish</span>
+          <!-- One control: the Nav's "Pause motion" already stops the dish, so it has no pause of its own. -->
+          <div class="dish-ctl">
+            <button type="button" class="link dish-btn" data-dish-feed title="Click anywhere on the dish to add food">Feed the dish</button>
+          </div>
         </div>
       </div>
 
       <ol class="nb-list" role="list">
         {lab.map((e, i) => (
-          <li class="entry settle">
+          <li class="entry settle" id={entryId(e.name)}>
             <span class="entry-mark" aria-hidden="true">{letters[i]}</span>
             <div class="entry-body">
               <div class="entry-top">
@@ -70,6 +104,10 @@ const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
   </div>
 </section>
 
+<script>
+  import '../../scripts/studio-dish';
+</script>
+
 <style>
   .nb-grid {
     display: grid;
@@ -81,9 +119,67 @@ const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
   .nb-stage {
     grid-column: 2; grid-row: 1;
     position: sticky; top: calc(var(--nav-h) + 6vh);
-    padding-bottom: 40px; /* room for the caption */
+    padding-bottom: 40px; /* room for the caption and the dish controls */
   }
   .nb-stage .frame { width: min(100%, calc((100svh - var(--nav-h) - 18vh) * 1)); margin-inline: auto; }
+
+  /* ---------- The dish: a round canvas over the frame, its labels, its controls ---------- */
+  .dish { position: absolute; inset: 0; border-radius: 50%; isolation: isolate; }
+  .dish-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    opacity: 0; transition: opacity 0.8s var(--ease);
+  }
+  .dish[data-state='live'] .dish-canvas { opacity: 1; cursor: crosshair; }
+  /* The stage is live but the dish is not yet (it loads when the reader is near, or it failed):
+     keep the poster, which already shows the dish on the bench. */
+  :global(.studio[data-stage='live']) .frame:has(.dish:not([data-state='live'])) > .frame-poster { opacity: 1; }
+
+  .dish-foods { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .food { position: absolute; left: var(--px); top: var(--py); width: 0; height: 0; --lead: clamp(14px, 3vw, 26px); }
+  .mark {
+    position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+  }
+  .mark::after {
+    content: ''; position: absolute; left: 50%; width: 1px; height: var(--lead);
+    background: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+  .up .mark::after { bottom: 100%; }
+  .down .mark::after { top: 100%; }
+  .chip {
+    position: absolute; left: 0; pointer-events: auto; text-decoration: none;
+    background: color-mix(in srgb, var(--studio-2) 94%, transparent);
+    transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease);
+  }
+  .up .chip { bottom: calc(7px + var(--lead)); transform: translateX(var(--shift)); }
+  .down .chip { top: calc(7px + var(--lead)); transform: translateX(var(--shift)); }
+  .chip:hover { border-color: var(--ink); color: var(--ink); background: var(--studio-2); }
+  .chip:focus-visible { outline-offset: 2px; }
+
+  .crumb .mark { left: -5px; top: -5px; width: 10px; height: 10px; }
+  /* Chips beside their flake (left/right): a short horizontal leader, the chip centred on it. */
+  .left, .right { --lead: 10px; }
+  .left .mark::after, .right .mark::after { left: auto; top: 50%; width: var(--lead); height: 1px; }
+  .left .mark::after { right: 100%; }
+  .right .mark::after { left: 100%; }
+  .left .chip, .right .chip { top: 0; transform: translateY(-50%); }
+  .left .chip { left: auto; right: calc(5px + var(--lead)); }
+  .right .chip { left: calc(5px + var(--lead)); }
+
+  /* The one control, on the caption's line, right, in the page's link voice; only while the dish
+     is live. The box is at least 24 px tall for the thumb (the underline stays a hairline). */
+  .dish-ctl { position: absolute; right: 0; bottom: -36px; display: flex; visibility: hidden; }
+  .frame:has(.dish[data-state='live']) .dish-ctl { visibility: visible; }
+  .dish-btn {
+    margin: 0; padding: 0; min-height: 24px; background: none; border: 0;
+    font: 600 var(--step--1)/1.3 var(--f-sans); cursor: pointer;
+  }
+
+  /* Poster capture (?studio-capture=lab, see src/studio/gpu/mount.ts): the studio hides every
+     child of the frame; the dish canvas must show, its labels and controls must not. */
+  :global(html[data-studio-capture]) .frame[data-capture] > .dish { visibility: visible !important; }
+  :global(html[data-studio-capture]) .dish-foods,
+  :global(html[data-studio-capture]) .dish-ctl { visibility: hidden !important; }
 
   .nb-list { grid-column: 1; grid-row: 1; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 
@@ -108,8 +204,9 @@ const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
   .entry-link .arrow { text-decoration: none; display: inline-block; transition: transform 0.3s var(--ease); }
   .entry-link:hover .arrow { transform: translate(2px, -2px); }
 
-  /* Honest state marks: a full dot for open source, half for in progress,
-     a ring for a prototype, a dotted ring for learning in public. */
+  /* Honest state marks, on the entry's tag and on its dish chip alike: a full dot for open
+     source, half for in progress, a ring for a prototype, a dotted ring for learning in public.
+     (The quiet tag, not a stamp: the stamps are kept for the routes and the record's NOW.) */
   .tag { flex: none; }
   .tag[data-state='in-progress']::before { background: conic-gradient(var(--neon) 0 50%, transparent 0); border: 1px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
   .tag[data-state='prototype']::before { background: transparent; border: 1.5px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
@@ -130,8 +227,8 @@ const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
   .current:global(.in) .pulse::after { animation: nb-pulse 2.4s var(--ease) 0.6s 2; }
   :global(body[data-motion='paused']) .pulse::after { animation: none; }
   @keyframes nb-pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } }
-  .current-title { margin: 0; font-size: var(--step-3); line-height: 0.98; max-width: 18ch; text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } .dish-canvas { transition: none; } }
+  .current-title { margin: 0; font-size: calc(var(--step-2) * 1.18); line-height: 1; max-width: 22ch; text-wrap: balance; }
   .current-desc { margin: 20px 0 0; max-width: 52ch; font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
   .current-also { display: inline-block; margin: 18px 0 0; font-weight: 600; }
 
@@ -145,5 +242,7 @@ const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
   }
   @media (max-width: 480px) {
     .entry { grid-template-columns: 1.6rem minmax(0, 1fr); }
+    .chip { font-size: 0.64rem; padding: 3px 9px; }
+    .food { --lead: 12px; }
   }
 </style>

@@ -1,17 +1,72 @@
 ---
 /**
- * 02 #shipped "Shipped" (lime). A wide frame for the 'shipped' sculpture,
- * then the release ledger from content.ts (newest first), then the one thing
- * in progress, set apart and unlinked. Every fact comes from content.ts.
+ * 02 #shipped "Shipped" (lime). Night Harbour's departures board, hung on the studio wall as a
+ * dark ink object in the pale room: one split flap row per release in content.ts (newest first),
+ * a live Dhaka clock, and the one thing that has not shipped as the last row ("IN DESIGN", which
+ * blinks as well as changing colour). Cells are built and flipped by scripts/flaps.ts once the
+ * board nears the viewport; without JS the rows read as plain monospace text.
+ *
+ * Every fact (dates, products, destinations, links, the readings) comes from content.ts. The
+ * board only abbreviates for its fixed width cells: the maps below are display spellings, not
+ * facts, and fall back to the plain upper cased text.
+ *
+ * The seven column sculpture this section used to frame has retired: there is no .frame here
+ * and no 'shipped' shot in the renderer's lineup (SHOT_IDS in src/studio/contract.ts), so the
+ * frame captions stay sequential and the camera dollies straight from the last case to Also built.
  */
-import { releases, next } from './content';
-import { SHOT_IDS } from '../../studio/contract';
-const shotNo = SHOT_IDS.indexOf('shipped') + 1;
+import { releases, next, numbers } from './content';
+
+/** Board spellings for release lines (19 cells) and destinations (12 cells). */
+const PRODUCT: Record<string, string> = {
+  'wpdeveloper.com homepage': 'WPDEVELOPER HOME',
+  Hermizon: 'HERMIZON STORE',
+  [next.what]: 'SCHEDULEPRESS DASH',
+};
+const DEST: Record<string, string> = {
+  'WordPress.org': 'WP.ORG',
+  'visaprep.sharfuzzaman.com': 'VISAPREP',
+  'wpdeveloper.com': 'WPDEVELOPER',
+  'hermizon.com': 'HERMIZON.COM',
+};
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const shortDate = (iso: string) => {
+  const [, m, day] = iso.split('-').map(Number);
+  return `${String(day).padStart(2, '0')} ${MONTHS[m - 1]}`;
+};
+const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const product = (what: string) => (PRODUCT[what] ?? what.toUpperCase()).slice(0, 19);
+const dest = (where: string) => (DEST[where] ?? where.toUpperCase()).slice(0, 12);
+
+interface Row { date: string; iso?: string; product: string; dest: string; status: string; href?: string; sr: string }
+const rows: Row[] = releases.map((r) => ({
+  date: shortDate(r.iso),
+  iso: r.iso,
+  product: product(r.what),
+  dest: dest(r.where),
+  status: 'DEPARTED',
+  href: r.href,
+  sr: `${longDate.format(new Date(r.iso))}, ${r.what} to ${r.where}, departed`,
+}));
+// The dashboard ships inside SchedulePress, so its destination is where SchedulePress ships
+const schedulePress = releases.find((r) => r.what.startsWith('SchedulePress'));
+rows.push({
+  date: 'NEXT',
+  product: product(next.what),
+  dest: schedulePress ? dest(schedulePress.where) : '',
+  status: 'IN DESIGN',
+  sr: `Next: ${next.what}, ${next.note}`,
+});
 
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const count = words[releases.length] ?? String(releases.length);
-const nextState = next.note.split(',')[0].trim();
-const nextStateText = nextState.charAt(0).toUpperCase() + nextState.slice(1);
+
+/** The three readings on the board's foot, looked up by value so they can never be mixed up. */
+const reading = (n: string) => numbers.find((x) => x.n === n);
+const readings = [
+  { ...reading('10K+'), l: 'plugin installs' },
+  { ...reading('40+'), l: 'template packs' },
+  { ...reading('700K+'), l: 'Templately users' },
+].filter((x) => x.n);
 ---
 <section class="room shipped" id="shipped" aria-labelledby="shipped-title" style="--neon: var(--neon-lime)">
   <div class="wrap">
@@ -19,169 +74,283 @@ const nextStateText = nextState.charAt(0).toUpperCase() + nextState.slice(1);
       <span class="no">02</span>
       <h2 id="shipped-title"><em>Shipped</em></h2>
       <span class="note">{count} releases and launches, newest first</span>
-      <p class="lede">What went out, and the day it went out. Each line points to where the work lives now.</p>
+      <p class="lede">What went out, and the day it went out. Each row points to where the work lives now; the last row has not left yet.</p>
     </header>
 
-    <div class="frame shot" data-shot="shipped">
-      <img class="frame-poster" src="/studio/posters/shipped.avif" alt="" loading="lazy" decoding="async" width="2100" height="900" />
-      <span class="frame-caption" aria-hidden="true">No. {shotNo}, {count.toLowerCase()} releases, newest on the left</span>
-    </div>
-
-    <ol class="ledger" aria-label="Releases and launches, newest first">
-      {releases.map((r) => {
-        const host = new URL(r.href).hostname;
-        return (
-          <li class="entry settle">
-            <time class="when" datetime={r.iso}>{r.date}</time>
-            <span class="what">{r.what}</span>
-            <span class="note-text">{r.note}</span>
-            <a class="where link" href={r.href} target="_blank" rel="noopener" data-host={host}>
-              {r.where}<span class="sr-only"> (opens in a new tab)</span><span class="arrow" aria-hidden="true">↗</span>
-            </a>
-          </li>
-        );
-      })}
-    </ol>
-
-    <div class="next settle">
-      <p class="label next-label"><span class="pulse" aria-hidden="true"></span>In progress, not shipped yet</p>
-      <p class="next-what">{next.what}</p>
-      <p class="next-note">{nextStateText}.</p>
+    <div class="board settle" data-board>
+      <div class="board-head">
+        <h3 class="board-title">Departures <span lang="bn">প্রস্থান</span></h3>
+        <p class="clock">
+          <span class="clock-label" aria-hidden="true">Dhaka</span>
+          <span class="sr-only" data-clock-sr>Local time in Dhaka</span>
+          <span class="flaps" data-clock data-len="5" aria-hidden="true">--:--</span>
+        </p>
+      </div>
+      <div class="cols" aria-hidden="true"><span>Date</span><span>Product</span><span class="c-dest">Destination</span><span class="c-stat">Status</span></div>
+      <ol class="rows" aria-label="Departures, newest first">
+        {rows.map((r) => {
+          const Tag = r.href ? 'a' : 'div';
+          return (
+            <li>
+              <Tag class:list={['row', { design: !r.href }]} href={r.href} target={r.href ? '_blank' : undefined} rel={r.href ? 'noopener' : undefined}>
+                <span class="sr-only">{r.sr}{r.href && ' (opens in a new tab)'}</span>
+                <span class="flaps c-date" data-len="6" aria-hidden="true">{r.date}</span>
+                <span class="flaps c-prod" data-len="19" aria-hidden="true">{r.product}</span>
+                <span class="flaps c-dest" data-len="12" aria-hidden="true">{r.dest}</span>
+                <span class="flaps c-stat" data-len="9" aria-hidden="true">{r.status}</span>
+              </Tag>
+            </li>
+          );
+        })}
+      </ol>
+      <div class="board-foot">
+        <span>Every departure links to the live thing.</span>
+        {readings.length === 3 && (
+          <span class="num">
+            {readings.map((x, i) => (
+              <>
+                {i > 0 && ' · '}
+                <b>{x.n}</b> {x.l}
+              </>
+            ))}
+          </span>
+        )}
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  .shot {
-    aspect-ratio: 21 / 9;
-    margin-bottom: clamp(72px, 8vw, 120px);
+  .board {
+    --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* Board text on ink: --studio-2 15.3:1, --board-dim 7.3:1, the lime neon 13.5:1 */
+    --board-dim: #a9acb5;
+    --cell: #272932;
+    --cell-2: #1e2028;
+    container-type: inline-size;
+    padding: clamp(14px, 2vw, 26px);
+    color: var(--studio-2);
+    background: var(--ink);
+    /* A dark edge, not a light outline: the object sits in the room's light, the shadows carry it */
+    border: 1px solid color-mix(in srgb, var(--ink) 70%, var(--studio));
+    border-radius: var(--radius);
+    /* It hangs on the wall: a thin contact shadow and a soft one a little below */
+    box-shadow: 0 1px 2px rgba(20, 21, 27, 0.28), 0 18px 36px -22px rgba(20, 21, 27, 0.5);
   }
-
-  .shipped {
-    --cols: minmax(8.5rem, 0.6fr) minmax(0, 1.45fr) minmax(0, 1.1fr) minmax(13rem, 0.7fr);
+  .board-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 4px 16px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(236, 237, 240, 0.14);
   }
-  .ledger {
+  .board-title {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    font: 400 clamp(26px, 2.6vw, 40px)/1 var(--f-display);
+    letter-spacing: -0.02em;
+    color: var(--studio-2);
+  }
+  .board-title span {
+    font: 500 max(14px, 0.42em)/1 var(--f-sans);
+    letter-spacing: 0;
+    color: var(--neon);
+  }
+  .clock {
+    --c: 15px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 600 11px/1 var(--f-sans);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--board-dim);
+  }
+  /* One flap width for the whole board, from the board's own width: 46 cells, their 1px gaps,
+     three column gaps (0.9 cell each) and the row padding */
+  .cols,
+  .row {
+    --c: min(24px, calc((100cqi - 58px) / 48.7));
+    display: grid;
+    grid-template-columns: calc(var(--c) * 6 + 5px) calc(var(--c) * 19 + 18px) calc(var(--c) * 12 + 11px) calc(var(--c) * 9 + 8px);
+    column-gap: calc(var(--c) * 0.9);
+    align-items: center;
+  }
+  .cols {
+    padding: 2px 8px 8px;
+    font: 600 11px/1 var(--f-sans);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--board-dim);
+  }
+  .rows {
     list-style: none;
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--line-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
-  .entry {
+  .row {
+    padding: 5px 8px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 0.25s var(--ease);
+  }
+  a.row:hover,
+  a.row:focus-visible {
+    background: rgba(236, 237, 240, 0.07);
+  }
+  a.row:focus-visible {
+    outline-color: var(--neon);
+  }
+  /* Without JS the rows are plain monospace text in the same grid */
+  .flaps {
+    display: flex;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+    font: 600 calc(var(--c) * 1.05) / 1.55 var(--f-mono);
+    white-space: nowrap;
+    color: var(--studio-2);
+  }
+  .row.design .c-stat {
+    color: var(--neon);
+  }
+  .board-foot {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 4px 2px;
+    font: 500 13px/1.4 var(--f-sans);
+    color: var(--board-dim);
+  }
+  .board-foot b {
+    color: var(--studio-2);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Narrower rooms: the destination column goes, the status keeps its place */
+  @media (max-width: 900px) {
+    .cols,
+    .row {
+      --c: min(20px, calc((100cqi - 47px) / 35.8));
+      grid-template-columns: calc(var(--c) * 6 + 5px) calc(var(--c) * 19 + 18px) calc(var(--c) * 9 + 8px);
+    }
+    .c-dest {
+      display: none;
+    }
+    .board-foot .num {
+      display: none;
+    }
+  }
+  /* Phones: two lines a row, date and status above the product, so the cells stay legible */
+  @media (max-width: 560px) {
+    .cols {
+      display: none;
+    }
+    .row {
+      --c: min(15px, calc((100cqi - 34px) / 19));
+      grid-template-columns: calc(var(--c) * 6 + 5px) minmax(0, 1fr) calc(var(--c) * 9 + 8px);
+      row-gap: 4px;
+      padding: 7px 8px;
+    }
+    .c-prod {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .c-stat {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .rows {
+      gap: 8px;
+    }
+    .clock {
+      --c: 12px;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Geist Mono, for the flap glyphs only; preloaded once in StudioLayout.astro so the first visit gets the mono face. */
+  @font-face {
+    font-family: 'Geist Mono';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: optional;
+    src: url('/studio/fonts/geist-mono-var-latin.woff2') format('woff2');
+  }
+
+  /* The flap cells are created by scripts/flaps.ts, so they sit outside the scoped styles. */
+  #shipped [data-board] .cell {
     position: relative;
     display: grid;
-    grid-template-columns: var(--cols);
-    align-items: baseline;
-    gap: 0 clamp(16px, 2.5vw, 40px);
-    padding: clamp(20px, 2.2vw, 30px) 0;
-    border-bottom: 1px solid var(--line);
+    place-items: center;
+    width: var(--c);
+    height: calc(var(--c) * 1.55);
+    border-radius: 2px;
+    background: linear-gradient(var(--cell) 0 50%, var(--cell-2) 50% 100%);
+    color: var(--studio-2);
+    font-size: calc(var(--c) * 1.05);
+    line-height: 1;
+    transition: color 0.2s;
   }
-  .when {
-    font: 600 0.74rem/1.2 var(--f-sans);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .what {
-    font: 400 var(--step-2)/1.05 var(--f-display);
-    letter-spacing: -0.015em;
-    color: var(--ink);
-    text-wrap: balance;
-    transition: color 0.4s var(--ease);
-  }
-  .note-text {
-    color: var(--ink-2);
-    font-size: var(--step-0);
-    line-height: 1.45;
-    text-wrap: pretty;
-  }
-  .where {
-    justify-self: end;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    font: 500 var(--step--1)/1.3 var(--f-sans);
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-  /* The whole row answers the link. */
-  .where::after { content: ''; position: absolute; inset: 0; }
-  .arrow { display: inline-block; transition: transform 0.35s var(--ease); }
-  .entry:hover .what,
-  .entry:has(.where:focus-visible) .what { font-style: italic; }
-  .entry:hover .arrow { transform: translate(2px, -2px); }
-  .entry::before {
+  /* The hairline where the two halves of a flap meet */
+  #shipped [data-board] .cell::after {
     content: '';
     position: absolute;
     left: 0;
-    bottom: -1px;
+    right: 0;
+    top: 50%;
     height: 1px;
-    width: 100%;
-    background: var(--ink);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.6s var(--ease);
+    background: rgba(0, 0, 0, 0.55);
   }
-  .entry:hover::before { transform: scaleX(1); }
-
-  .next {
-    margin-top: clamp(56px, 6vw, 88px);
-    display: grid;
-    grid-template-columns: var(--cols);
-    align-items: baseline;
-    gap: 0 clamp(16px, 2.5vw, 40px);
-    padding: clamp(22px, 2.4vw, 32px) clamp(18px, 2vw, 28px);
-    margin-inline: calc(-1 * clamp(18px, 2vw, 28px));
-    border: 1px dashed var(--line-2);
-    border-radius: var(--radius);
+  #shipped [data-board] .cell::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 50%;
+    background: var(--cell);
+    transform-origin: bottom;
+    opacity: 0;
+    pointer-events: none;
   }
-  .next-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    grid-column: 1 / -1;
-    margin: 0 0 14px;
-  }
-  .pulse {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    border: 1px solid var(--ink-3);
-    background: transparent;
-  }
-  .next-what {
-    margin: 0;
-    grid-column: 2;
-    font: italic 400 var(--step-2)/1.05 var(--f-display);
-    letter-spacing: -0.015em;
-    color: var(--ink-2);
-  }
-  .next-note {
-    margin: 0;
-    grid-column: 3 / -1;
-    color: var(--ink-2);
-  }
-
-  @media (max-width: 900px) {
-    .entry,
-    .next {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 6px 16px;
-    }
-    .when { grid-column: 1 / -1; }
-    .what { grid-column: 1; }
-    .note-text { grid-column: 1; }
-    .where { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
-    .next-what, .next-note { grid-column: 1 / -1; }
-  }
-  @media (max-width: 640px) {
-    .shot { aspect-ratio: 4 / 3; margin-bottom: 72px; }
-    .entry { grid-template-columns: minmax(0, 1fr); }
-    .where { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; }
-    .next { margin-inline: 0; }
-  }
+  #shipped [data-board] .cell.fa::before { animation: flap-a 0.11s linear; }
+  #shipped [data-board] .cell.fb::before { animation: flap-b 0.11s linear; }
+  @keyframes flap-a { 0% { opacity: 1; transform: rotateX(0); } 100% { opacity: 1; transform: rotateX(-90deg); } }
+  @keyframes flap-b { 0% { opacity: 1; transform: rotateX(0); } 100% { opacity: 1; transform: rotateX(-90deg); } }
+  #shipped [data-board] a.row:hover .cell,
+  #shipped [data-board] a.row:focus-visible .cell { color: #fff; }
+  /* Not shipped yet: the section's neon, and three blinks before it holds lit (no endless blinking) */
+  #shipped [data-board] .row.design .c-stat .cell { color: var(--neon); animation: flap-blink 1.6s steps(1) 3; }
+  @keyframes flap-blink { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.3; } }
   @media (prefers-reduced-motion: reduce) {
-    .entry::before, .arrow, .what { transition: none; }
+    #shipped [data-board] .cell.fa::before,
+    #shipped [data-board] .cell.fb::before,
+    #shipped [data-board] .row.design .c-stat .cell { animation: none; }
+  }
+  body[data-motion='paused'] #shipped [data-board] .cell.fa::before,
+  body[data-motion='paused'] #shipped [data-board] .cell.fb::before,
+  body[data-motion='paused'] #shipped [data-board] .row.design .c-stat .cell { animation: none; }
+  /* On phones the seam is thicker than the strokes it crosses and wide glyphs (W, M) need a smaller face */
+  @media (max-width: 560px) {
+    #shipped [data-board] .cell::after { display: none; }
+    #shipped [data-board] .cell { font-size: calc(var(--c) * 0.92); }
   }
 </style>
+
+<script>
+  import { initFlaps } from '../../scripts/flaps';
+  initFlaps('#shipped [data-board]');
+</script>

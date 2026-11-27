@@ -61,6 +61,8 @@ const CHROME = d.vec3f(0.9, 0.91, 0.93);
 const GLASS_CLEAR = 0.86;
 /** How much of the key light a `glass` shell lets through to what it shades. */
 const GLASS_SHADOW = 0.55;
+/** How much of the key light a `ghost` (a particle cloud's shadow proxy, MAT.ghost) lets through. */
+const GHOST_SHADOW = 0.62;
 
 export function createShading(
   view: TgpuUniform<typeof View>,
@@ -151,6 +153,12 @@ export function createShading(
     const m = 1 - std.saturate(cosine);
     const m2 = m * m;
     return f0 + (1 - f0) * m2 * m2 * m;
+  };
+
+  /** The key light a veiling material lets through: glass, or a cloud's ghost. */
+  const veilOf = (m: number) => {
+    'use gpu';
+    return std.select(d.f32(GLASS_SHADOW), d.f32(GHOST_SHADOW), m > MAT.ghost - 0.5);
   };
 
   /** A lit neon tube: the colour at full saturation, a little past white in its brightest channel. */
@@ -305,9 +313,11 @@ export function createShading(
           phase = SHADOW_BEGIN;
         }
       } else if (glassy) {
-        // Through glass: a lighter, soft edged shadow, and the shadow ray carries on through it
+        // Through glass (or a cloud's ghost): a lighter, soft edged shadow, and the shadow ray
+        // carries on through it
         const k = std.saturate((PENUMBRA * std.max(h, 0)) / std.max(st, 0.0001));
-        light = std.min(light, GLASS_SHADOW + (1 - GLASS_SHADOW) * k);
+        const veil = veilOf(hit.y);
+        light = std.min(light, veil + (1 - veil) * k);
         before = 1e10;
         st += std.clamp(std.abs(h), 0.01, 0.3);
         if (st > far || tap >= SHADOW_STEPS) {
@@ -371,6 +381,16 @@ export function createShading(
         const stop = std.min(span.y, tc);
         for (let i = view.$.zero; i < STEPS; i++) {
           const res = field(ro + rd * s, SLACK.ray);
+          if (res.y > MAT.ghost - 0.5 && res.x < view.$.pixel * s * 0.55 + 0.0002) {
+            // A ghost (a cloud's shadow proxy) is never seen: step through its thin slab in short
+            // steps, never further than it is thick, so the march cannot land inside the plinth
+            // under it
+            s += std.clamp(std.abs(res.x), 0.004, 0.02);
+            if (s > stop) {
+              break;
+            }
+            continue;
+          }
           if (through && res.y > MAT.glass - 0.5) {
             // Through the glass: step across its wall and the hollow, stopping only for what is inside
             s += std.max(std.abs(res.x), 0.004);
@@ -466,7 +486,9 @@ export function createShading(
       let w = d.f32(1);
       for (let i = view.$.zero; i < 5; i++) {
         const height = 0.012 + 0.075 * d.f32(i);
-        occ += (height - field(p + n * height, SLACK.near).x) * w;
+        const near = field(p + n * height, SLACK.near);
+        // Glass and ghosts barely occlude
+        occ += (height - near.x) * w * std.select(d.f32(1), d.f32(0.2), near.y > MAT.glass - 0.5);
         w *= 0.72;
       }
       ao = std.saturate(1 - 2.4 * occ);
@@ -494,9 +516,10 @@ export function createShading(
           continue;
         }
         if (hit.y > MAT.glass - 0.5) {
-          // Glass: a lighter, soft edged shadow (as in lightAt), and the ray carries on through
+          // Glass or a ghost: a lighter, soft edged shadow (as in lightAt), and the ray carries on through
           const k = std.saturate((PENUMBRA * std.max(h, 0)) / std.max(st, 0.0001));
-          light = std.min(light, GLASS_SHADOW + (1 - GLASS_SHADOW) * k);
+          const veil = veilOf(hit.y);
+          light = std.min(light, veil + (1 - veil) * k);
           before = 1e10;
           st += std.clamp(std.abs(h), 0.012, 0.14);
           if (st > span.y) {
@@ -551,5 +574,7 @@ export function createShading(
     return view.$.neon * (glow * (1 + view.$.pulse * 1.2));
   };
 
-  return { trace, coveLight, tubeGlow, STUDIO };
+  return { trace, coveLight, tubeGlow, shadeSurface, STUDIO };
 }
+
+export type StudioShading = ReturnType<typeof createShading>;
