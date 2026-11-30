@@ -1,0 +1,122 @@
+---
+/**
+ * SkyBanner: the listing's banner is the sky over Dhaka right now. A CSS port of the old Sky
+ * theme's band (no canvas, no WebGL): the day photo, two drifting cloud cut-outs, a starfield
+ * for the night, and a tint for dawn and dusk. The phase comes from Dhaka's real sunrise and
+ * sunset (standard solar equation, no network), so it matches the clock in the facts table.
+ * `?skyHour=19.5` forces the hour for checking each phase.
+ *
+ * Without JavaScript the banner shows the day sky.
+ */
+interface Props { class?: string }
+const { class: className } = Astro.props;
+---
+<div class:list={['sky-banner', className]} data-sky-phase="day">
+  <div class="sky-grad" aria-hidden="true"></div>
+  <div class="sky-stars" aria-hidden="true"></div>
+  <div class="sky-photo" aria-hidden="true"></div>
+  <div class="sky-cloud b" aria-hidden="true"><div class="bob"><picture><source srcset="/sky/cloud-2.avif" type="image/avif" /><img src="/sky/cloud-2.png" alt="" width="1024" height="393" /></picture></div></div>
+  <div class="sky-cloud c" aria-hidden="true"><div class="bob"><picture><source srcset="/sky/cloud-1.avif" type="image/avif" /><img src="/sky/cloud-1.png" alt="" width="2048" height="729" /></picture></div></div>
+  <div class="sky-tint" aria-hidden="true"></div>
+  <slot />
+</div>
+
+<script is:inline>
+  (function () {
+    var el = document.currentScript.previousElementSibling;
+    var LAT = 23.8103, LNG = 90.4125, OFF = 6, RAD = Math.PI / 180;
+    var n360 = function (v) { return ((v % 360) + 360) % 360; };
+    var n24 = function (v) { return ((v % 24) + 24) % 24; };
+    var now = new Date();
+    var N = Math.round((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5);
+    var lh = LNG / 15;
+    function sun(rise) {
+      var t = N + ((rise ? 6 : 18) - lh) / 24;
+      var M = 0.9856 * t - 3.289;
+      var L = n360(M + 1.916 * Math.sin(M * RAD) + 0.02 * Math.sin(2 * M * RAD) + 282.634);
+      var RA = n360(Math.atan(0.91764 * Math.tan(L * RAD)) / RAD);
+      RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+      var sd = 0.39782 * Math.sin(L * RAD), cd = Math.cos(Math.asin(sd));
+      var cH = (Math.cos(90.833 * RAD) - sd * Math.sin(LAT * RAD)) / (cd * Math.cos(LAT * RAD));
+      if (cH > 1 || cH < -1) return rise ? 6 : 18;
+      var H = (rise ? 360 - Math.acos(cH) / RAD : Math.acos(cH) / RAD) / 15;
+      return n24(n24(H + RA - 0.06571 * t - 6.622 - lh) + OFF);
+    }
+    var h = n24(now.getUTCHours() + now.getUTCMinutes() / 60 + OFF);
+    try { var q = parseFloat(new URLSearchParams(location.search).get('skyHour')); if (isFinite(q)) h = n24(q); } catch (e) {}
+    var SR = sun(true), SS = sun(false);
+    var phase = h < SR - 0.6 || h >= SS + 0.6 ? 'night' : h < SR + 0.9 ? 'dawn' : h < SS - 0.9 ? 'day' : 'dusk';
+    el.dataset.skyPhase = phase;
+  })();
+</script>
+
+<style>
+  .sky-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    /* Fallback under every layer while the photo loads: the day sky's own blues. */
+    background: linear-gradient(180deg, #3f86d6, #9cc8f0);
+  }
+  /* The slotted line is not scoped to this component, hence :global. */
+  .sky-banner > :global(:not([aria-hidden])) { position: relative; z-index: 6; }
+
+  .sky-grad, .sky-stars, .sky-photo, .sky-tint { position: absolute; inset: 0; pointer-events: none; }
+  .sky-grad { z-index: 0; background: transparent; }
+  .sky-photo { z-index: 2; background: url('/sky/sky.avif') center 42% / cover no-repeat; }
+  .sky-tint { z-index: 5; background: transparent; }
+
+  .sky-stars {
+    z-index: 1;
+    opacity: 0;
+    background:
+      radial-gradient(30% 60% at 84% 18%, rgba(219, 230, 255, .42), rgba(219, 230, 255, 0) 70%) no-repeat,
+      radial-gradient(1.6px 1.6px at 8% 22%, #fff 100%, transparent) repeat,
+      radial-gradient(1.2px 1.2px at 34% 62%, #fff 100%, transparent) repeat,
+      radial-gradient(1.4px 1.4px at 58% 14%, #fff 100%, transparent) repeat,
+      radial-gradient(1.1px 1.1px at 78% 50%, #fff 100%, transparent) repeat,
+      radial-gradient(1.3px 1.3px at 92% 78%, #fff 100%, transparent) repeat,
+      radial-gradient(1.5px 1.5px at 46% 38%, #fff 100%, transparent) repeat;
+    /* Tiles of unrelated sizes so the field never reads as a grid. */
+    background-size: auto, 241px 197px, 313px 263px, 389px 211px, 173px 283px, 457px 331px, 277px 149px;
+  }
+  .sky-stars::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(1.3px 1.3px at 15% 45%, #fff 100%, transparent) repeat,
+      radial-gradient(1.1px 1.1px at 50% 78%, #fff 100%, transparent) repeat,
+      radial-gradient(1.4px 1.4px at 85% 30%, #fff 100%, transparent) repeat;
+    background-size: 331px 229px, 211px 307px, 419px 173px;
+    animation: sky-twinkle 4.5s ease-in-out infinite;
+  }
+
+  .sky-cloud { position: absolute; z-index: 3; pointer-events: none; left: 0; }
+  .sky-cloud picture { display: contents; }
+  .sky-cloud img { display: block; width: 100%; height: auto; }
+  .sky-cloud.b { top: 8%; width: 220px; opacity: .6; animation: sky-drift 150s linear infinite; animation-delay: -58s; }
+  .sky-cloud.c { top: 34%; width: 480px; opacity: .8; animation: sky-drift 120s linear infinite; animation-delay: -82s; }
+  .sky-cloud.b > .bob { animation: sky-bob 8s ease-in-out infinite; }
+  .sky-cloud.c > .bob { animation: sky-bob 13.5s ease-in-out infinite; }
+
+  @keyframes sky-drift { from { transform: translateX(-520px); } to { transform: translateX(1400px); } }
+  @keyframes sky-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes sky-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+
+  /* Dawn and dusk: the day photo under a warm wash. */
+  .sky-banner[data-sky-phase='dawn'] .sky-tint { background: linear-gradient(180deg, rgba(255, 178, 150, .30), rgba(120, 140, 205, .14)); }
+  .sky-banner[data-sky-phase='dusk'] .sky-tint { background: linear-gradient(180deg, rgba(255, 138, 92, .34), rgba(72, 60, 120, .26)); }
+
+  /* Night: the photo goes, a deep navy sky with stars and a moon glow takes over. */
+  .sky-banner[data-sky-phase='night'] .sky-photo { opacity: 0; }
+  .sky-banner[data-sky-phase='night'] .sky-grad { background: linear-gradient(180deg, #030922, #13245a); }
+  .sky-banner[data-sky-phase='night'] .sky-stars { opacity: 1; }
+  .sky-banner[data-sky-phase='night'] .sky-cloud { filter: brightness(.42) saturate(1.05); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sky-cloud, .sky-cloud > .bob, .sky-stars::after { animation: none; }
+    .sky-cloud.b { transform: translateX(62vw); }
+    .sky-cloud.c { transform: translateX(46vw); }
+  }
+</style>

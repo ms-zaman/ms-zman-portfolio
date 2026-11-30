@@ -100,6 +100,8 @@ export const homeMarkdown = `# ${person.name}
 
 ${person.intro}
 
+${person.proof}
+
 ## At a glance
 
 | | |
