@@ -158,6 +158,20 @@ export const lab = [
 
 export const now = { title: 'Redesigning the SchedulePress dashboard', desc: 'In design review: upcoming and missed posts, cron health, and every failed share with a plain reason and a fix.', also: 'Also learning Rust', alsoHref: '/blog/learning-rust-variables-mutability-shadowing' };
 
+/** Off the clock: ISCT20, Dhaka's inter software company T20 league. Player of the Match is 6 by
+ * his own count; the ISCT20 profile shows 4 because two awards were never entered. */
+export const cricket = {
+  line: "Batting all rounder in ISCT20, Dhaka's inter software company T20 league. Six seasons, first for WPDeveloper and now for Startise.",
+  best: 'Best: 131 off 47 balls against Primetech, November 2026.',
+  stats: [
+    { n: '806', l: 'Runs' },
+    { n: '199', l: 'Strike rate' },
+    { n: '21', l: 'Wickets' },
+    { n: '6', l: 'Player of the Match' },
+  ],
+  href: 'https://www.isct20.com/#/playerprofile/3394',
+};
+
 export const roles = [
   {
     when: 'Nov 2022 – present', now: true, role: 'Frontend Developer', co: 'Startise', city: 'Dhaka',

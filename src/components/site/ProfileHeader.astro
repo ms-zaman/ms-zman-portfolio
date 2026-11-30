@@ -1,7 +1,7 @@
 ---
 /**
  * The listing's header: the sky over Dhaka right now carrying the one line, and under it the identity row,
- * read the way a plugin header is: icon, name, byline, and the one action.
+ * read the way a plugin header is: icon, name, byline, and the résumé. Get in touch lives in the top bar.
  */
 import { buttonVariants } from '@/components/ui/button';
 import SkyBanner from './SkyBanner.astro';
@@ -31,7 +31,6 @@ import { person } from '../../data/site';
       </p>
     </div>
     <div class="flex flex-wrap gap-2.5">
-      <a href="#contact" class={buttonVariants({ size: 'lg' })} data-slot="button">Get in touch</a>
       <a href={person.resume} class={buttonVariants({ size: 'lg', variant: 'outline' })} data-slot="button">Résumé <span class="text-xs text-muted-foreground">PDF</span></a>
     </div>
   </div>
