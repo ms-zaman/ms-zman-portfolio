@@ -16,6 +16,7 @@
 import {
   cases,
   craft,
+  cricket,
   expertise,
   issue,
   lab,
@@ -147,6 +148,10 @@ ${notebook}
 ## How I ship
 
 ${protocol}
+
+## Off the clock
+
+${cricket.line} ${cricket.stats.map((x) => `${x.n} ${x.l.toLowerCase()}`).join(' · ')}. ${cricket.best} Full record: ${cricket.href}
 
 ## Experience
 

@@ -49,14 +49,17 @@ export default function ProfileTabs(props: Props) {
   return (
     <div ref={root} className="scroll-mt-20">
       <Tabs value={tab} onValueChange={choose} className="gap-0">
-        <div className="-mx-5 overflow-x-auto border-b px-5 md:mx-0 md:px-0">
+        {/* The rule is an inset shadow in a 1px bottom padding, not a border: overflow-x-auto clips
+            to the padding box, so a border would hide the active underline where it should cover
+            the rule. The trigger's 1px transparent border is why the underline sits at -2px. */}
+        <div className="-mx-5 overflow-x-auto px-5 pb-px shadow-[inset_0_-1px_0_var(--border)] md:mx-0 md:px-0">
           <TabsList variant="line" className="gap-6 rounded-none p-0 group-data-[orientation=horizontal]/tabs:h-auto" aria-label="Profile">
             {TABS.map((t) => (
               <TabsTrigger
                 key={t.value}
                 value={t.value}
                 id={`tab-${t.value}`}
-                className="h-12 flex-none rounded-none px-0 text-[0.9375rem] font-semibold text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[orientation=horizontal]/tabs:after:h-[3px] after:bg-primary data-[state=active]:text-foreground"
+                className="h-12 flex-none rounded-none px-0 text-[0.9375rem] font-semibold text-muted-foreground group-data-[orientation=horizontal]/tabs:after:-bottom-[2px] group-data-[orientation=horizontal]/tabs:after:h-[3px] after:bg-primary data-[state=active]:text-foreground"
               >
                 {t.label}
               </TabsTrigger>
