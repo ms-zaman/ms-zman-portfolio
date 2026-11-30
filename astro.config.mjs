@@ -13,9 +13,10 @@ export default defineConfig({
   // context loss behind it). Nothing here uses the toolbar, and it never ships to
   // production, so turning it off is free.
   devToolbar: { enabled: false },
-  // Self-hosted, subset, preloaded fonts with metric-matched fallbacks. `display: 'optional'`
-  // commits to whatever face has arrived in the first short window, so a late swap can never
-  // re-wrap a line and shift the layout (it cost CLS 0.20 once); repeat visits get the real faces.
+  // Self-hosted, subset, preloaded fonts with metric-matched fallbacks. `display: 'swap'`: with
+  // 'optional' a cold first visit on the Netlify preview rendered Arial, and first visits are the
+  // ones that count here. The size-matched fallback keeps the swap cheap: CLS 0.026 desktop and
+  // 0.001 mobile at 300ms latency and 200KB/s (an earlier, unmatched setup once cost 0.20).
   fonts: [
     {
       provider: fontProviders.google(),
@@ -24,7 +25,7 @@ export default defineConfig({
       weights: [400, 500, 600, 700, 800],
       styles: ['normal'],
       subsets: ['latin'],
-      display: 'optional',
+      display: 'swap',
     },
     {
       provider: fontProviders.google(),
@@ -33,7 +34,7 @@ export default defineConfig({
       weights: [400, 500],
       styles: ['normal'],
       subsets: ['latin'],
-      display: 'optional',
+      display: 'swap',
     },
   ],
   integrations: [react(), sitemap()],
