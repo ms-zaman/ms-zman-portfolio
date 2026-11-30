@@ -1,60 +1,180 @@
 ---
 /**
- * 03 #craft "Also built" (cyan). The 'craft' frame beside four exhibit
- * labels (content.ts craft), then a few of the Templately packs (content.ts
- * library), introduced as a selection, never as the whole set.
+ * 03 #craft, "Also built": four products on a museum shelf, then each one shown properly.
+ *
+ * The shelf. The 'craft' sculpture is four small pieces on one long shelf, one per entry in
+ * content.ts craft, left to right (src/studio/sculptures/craft.ts). Under each piece stands its
+ * numeral and name, tied to it by a short rule, and linking to the product below. At 16:7 the
+ * live camera fits the shelf by its width (90% of the frame, FILL_WIDTH in gpu/director.ts) and
+ * the poster is scaled to match; the pieces stand on the shelf's back half, so in perspective
+ * their centres fall at 16, 39, 61 and 84% of the shelf, which four equal columns across the
+ * middle 81.6% of the frame match.
+ *
+ * The products. Each gets a spread with a real visual, the most telling fact first:
+ *   Plugin Pilot  no public page, so a diagram of exactly what its description says it does;
+ *   Saasar        the live demo, captured from saasar-demo.pages.dev;
+ *   Prostuti      the live site and its phone view, captured from visaprep.sharfuzzaman.com;
+ *   This site     the real /llms.txt it serves to AI agents, built from src/lib/agent-docs.ts.
+ * Screenshots live in public/studio/products (captured 27 Nov 2026, 800 px wide).
+ *
+ * The library. "40+" large, then the packs named in content.ts with their real preview images
+ * (public/work/templately, from each pack's Templately page), each marked Elementor or Gutenberg
+ * and its kind, both read from the pack's own Templately address. A selection, never the set.
+ *
+ * Motion: the shelf's names arrive left to right as their rules draw up; each product rises in
+ * once. The frame never moves (the live studio composes into it).
  */
 import { craft, library } from './content';
-import { SHOT_IDS } from '../../studio/contract';
-const shotNo = SHOT_IDS.indexOf('craft') + 1;
+import { SITE, summary } from '../../lib/agent-docs';
+import Stamp from './Stamp.astro';
+import { getCollection } from 'astro:content';
 
 const numerals = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'];
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 const count = words[craft.length] ?? String(craft.length);
+const slugOf = (name: string) => 'product-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** A badge's first part is set as a stamp when it is a placing (it is the most telling fact). */
+const isPlacing = (b: string) => /^\d+(st|nd|rd|th)\s+place$/i.test(b.trim());
+const items = craft.map((c, i) => {
+  const parts = c.badge.split(' · ');
+  const stamp = isPlacing(parts[0]) ? parts[0] : null;
+  return { ...c, i, id: slugOf(c.name), stamp, kinds: (stamp ? parts.slice(1) : parts).join(' · ') };
+});
+
+/** The real lines /llms.txt begins with (src/pages/llms.txt.ts), cut to fit the panel. */
+const host = SITE.replace(/^https?:\/\//, '');
+const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+const llms = [
+  { k: 'h', t: '# Sharfuzzaman' },
+  { k: 'q', t: '> ' + short(summary, 96) },
+  { k: 'h', t: '## Start here' },
+  { k: 'l', t: `- [Homepage (markdown)](${host}/index.md)` },
+  { k: 'l', t: `- [Résumé (PDF)](${host}/Sharfuzzaman-Resume.pdf)` },
+  { k: 'h', t: '## Writing' },
+];
+// The newest post, exactly as llms.txt lists it (same order and slug rule).
+const newest = (await getCollection('blog')).sort((a, b) => new Date(b.data.date).valueOf() - new Date(a.data.date).valueOf())[0];
+if (newest) llms.push({ k: 'l', t: `- [${short(newest.data.title, 40)}](${host}/blog/${newest.data.slug || newest.id}.md)` });
+
+/** Platform and kind of a pack, from its Templately address: /pack/<name>-<platform>-<kind words>. */
+const titleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+const packs = library.map(([name, href]) => {
+  const slug = href.split('/').filter(Boolean).pop() ?? '';
+  const platform = /(^|-)elementor(-|$)/.test(slug) ? 'Elementor' : /(^|-)gutenberg(-|$)/.test(slug) ? 'Gutenberg' : '';
+  const nameSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const kind = slug
+    .replace(new RegExp('^' + nameSlug + '-?'), '')
+    .split('-')
+    .filter((w) => w && !['elementor', 'gutenberg', 'template', 'website'].includes(w))
+    .join(' ');
+  const file = nameSlug.split('-')[0] === 'd' ? 'd-care' : nameSlug.split('-')[0];
+  return { name, href, platform, img: `/work/templately/${file}.webp`, kind: kind ? titleCase(kind).replace(/\bSaas\b/, 'SaaS') : '' };
+});
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
 ---
 <section class="room craft" id="craft" aria-labelledby="craft-title" style="--neon: var(--neon-cyan)">
   <div class="wrap">
     <header class="room-head settle">
       <span class="no">03</span>
       <h2 id="craft-title">Also <em>built</em></h2>
-      <span class="note">{count} smaller builds</span>
-      <p class="lede">Smaller pieces made alongside the main work, each with its own reason to exist.</p>
+      <span class="note">{count} products, one piece each</span>
+      <p class="lede">Products I built alongside the main work, each with its own reason to exist.</p>
     </header>
 
-    <div class="layout">
-      <div class="frame-col">
-        <div class="frame shot" data-shot="craft">
-          <img class="frame-poster" src="/studio/posters/craft.avif" alt="" loading="lazy" decoding="async" width="1600" height="900" />
-          <span class="frame-caption" aria-hidden="true">No. {shotNo}, {count.toLowerCase()} smaller builds</span>
-        </div>
-      </div>
-
-      <ol class="labels">
-        {craft.map((c, i) => (
-          <li class="exhibit settle">
-            <span class="idx" aria-hidden="true">{numerals[i]}</span>
-            <div class="body">
-              <h3 class="name">{c.name}</h3>
-              <p class="badge">{c.badge.split(' · ').map((b, k) => <span class:list={['tag', { more: k > 0 }]}>{b}</span>)}</p>
-              <p class="desc">{c.desc}</p>
-              {c.href && (
-                <a class="link go" href={c.href} target="_blank" rel="noopener">
-                  {c.linkLabel}<span class="sr-only"> (opens in a new tab)</span><span class="arrow" aria-hidden="true">↗</span>
-                </a>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+    <div class="band">
+    <div class="frame shelf" data-shot="craft">
+      <img class="frame-poster" src="/studio/posters/craft.avif" alt="" loading="lazy" decoding="async" width="1600" height="900" />
     </div>
 
-    <div class="library settle">
-      <p class="label lib-label">From the library</p>
-      <p class="lib-intro">A few of the <em>40+</em> template packs I developed for Templately.</p>
-      <ul class="packs" aria-label="A selection of Templately template packs">
-        {library.map(([name, href]) => (
-          <li>
-            <a href={href} target="_blank" rel="noopener">{name}<span class="sr-only"> (opens in a new tab)</span></a>
+    <ol class="names settle" role="list" aria-label="The four products, left to right on the shelf">
+      {items.map((p) => (
+        <li style={`--k: ${p.i}`}>
+          <span class="tie" aria-hidden="true"></span>
+          <a href={'#' + p.id}><span class="idx" aria-hidden="true">{numerals[p.i]}</span><span class="nm">{p.name}</span></a>
+        </li>
+      ))}
+    </ol>
+    </div>
+
+    <div class="products">
+      {items.map((p) => (
+        <article class:list={['product', 'settle', 'p-' + p.id.replace('product-', '')]} id={p.id} aria-labelledby={p.id + '-name'}>
+          <div class="p-visual">
+            {p.name === 'Plugin Pilot' && (
+              <figure class="panel pilot" aria-label="How Plugin Pilot works, as its description says: a dashboard or Slack sends a plugin to many WordPress sites at once">
+                <div class="flow" aria-hidden="true">
+                  <div class="col from">
+                    <span class="node">Dashboard</span>
+                    <span class="node">Slack</span>
+                  </div>
+                  <svg class="wires in" viewBox="0 0 60 100" preserveAspectRatio="none"><path d="M0 26 C 30 26, 30 50, 60 50 M0 74 C 30 74, 30 50, 60 50" /></svg>
+                  <span class="node hub">Plugin Pilot</span>
+                  <svg class="wires out" viewBox="0 0 60 100" preserveAspectRatio="none"><path d="M0 50 C 30 50, 30 10, 60 10 M0 50 C 30 50, 30 30, 60 30 M0 50 L 60 50 M0 50 C 30 50, 30 70, 60 70 M0 50 C 30 50, 30 90, 60 90" /></svg>
+                  <div class="col sites">
+                    {[1, 2, 3, 4, 5].map((n) => <span class="site"><i></i>WordPress site</span>)}
+                  </div>
+                </div>
+                <figcaption class="facts">
+                  <span>Many sites at once</span>
+                  <span>Credentials encrypted at rest</span>
+                  <span>Google Workspace sign in</span>
+                </figcaption>
+              </figure>
+            )}
+            {p.name === 'Saasar' && (
+              <figure class="print">
+                <img src="/studio/products/saasar-home.webp" alt="Saasar's demo site: the home page of the AI SaaS and project management theme" width="800" height="500" loading="lazy" decoding="async" />
+              </figure>
+            )}
+            {p.name === 'Prostuti' && (
+              <figure class="print duo">
+                <img class="desk" src="/studio/products/prostuti-home.webp" alt="Prostuti's home page, in Bengali: Indian visa application, all the preparation in one place" width="800" height="500" loading="lazy" decoding="async" />
+                <img class="phone" src="/studio/products/prostuti-phone.webp" alt="Prostuti on a phone" width="400" height="866" loading="lazy" decoding="async" />
+              </figure>
+            )}
+            {p.name === 'This site' && (
+              <figure class="panel term" aria-label={`The start of ${host}/llms.txt, the index this site serves to AI agents`}>
+                <p class="cmd" aria-hidden="true"><span class="pr">$</span> curl {host}/llms.txt</p>
+                <div class="out" aria-hidden="true">{llms.map((l) => <span class={'ln ' + l.k}>{l.t}</span>)}</div>
+              </figure>
+            )}
+          </div>
+
+          <div class="p-text">
+            <p class="p-meta"><span class="idx">{numerals[p.i]}</span>{p.stamp && <Stamp text={p.stamp} ink="clay" tilt={-3} />}<span class:list={[badgeVariants({ variant: 'secondary' }), 'kinds']} data-slot="badge"><span class="dot" aria-hidden="true"></span>{p.kinds}</span></p>
+            <h3 class="p-name" id={p.id + '-name'}>{p.name}</h3>
+            <p class="p-desc">{p.desc}</p>
+            {p.href && (
+              <a class:list={[buttonVariants({ variant: 'outline', size: 'sm' }), 'go']} data-slot="button" href={p.href} target="_blank" rel="noopener">
+                {p.linkLabel}<span class="sr-only"> (opens in a new tab)</span><span class="arrow" aria-hidden="true">↗</span>
+              </a>
+            )}
+            {p.name === 'This site' && (
+              <a class:list={[buttonVariants({ variant: 'ghost', size: 'sm' }), 'go']} data-slot="button" href="/llms.txt">Read the llms.txt<span class="arrow" aria-hidden="true">→</span></a>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="library settle" id="library">
+      <div class="lib-head">
+        <p class="lib-n display" aria-hidden="true">40+</p>
+        <div>
+          <p class="label">From the library</p>
+          <p class="lib-intro">A few of the <em>40+</em> template packs I developed for Templately.</p>
+        </div>
+      </div>
+      <ul class="packs" role="list" aria-label="A selection of Templately template packs">
+        {packs.map((p, k) => (
+          <li style={`--k: ${k}`}>
+            <a href={p.href} target="_blank" rel="noopener">
+              <span class="pk-img"><img src={p.img} alt="" width="800" height="460" loading="lazy" decoding="async" /></span>
+              <span class="pk-name">{p.name}</span>
+              <span class="pk-kind">{p.platform}{p.platform && p.kind && ' · '}{p.kind}</span>
+              <span class="sr-only"> (opens in a new tab)</span>
+            </a>
           </li>
         ))}
       </ul>
@@ -63,116 +183,140 @@ const count = words[craft.length] ?? String(craft.length);
 </section>
 
 <style>
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    gap: clamp(40px, 6vw, 112px);
-    align-items: start;
-  }
-  .frame-col {
-    position: sticky;
-    top: calc(var(--nav-h) + 8vh);
-  }
-  .shot {
-    aspect-ratio: 16 / 9;
-    margin-bottom: 40px;
-  }
+  /* ---------- The shelf ---------- */
+  .shelf { aspect-ratio: 16 / 7; }
+  /* The poster was captured at 16:9 with the shelf a little wider than the live 90%: covering
+     the wider frame trims empty wall, and the scale brings the shelf to the live width. */
+  .shelf > .frame-poster { object-fit: cover; scale: 0.93; }
+  /* The shelf and its names are one band, capped so the pieces introduce the products without
+     taking a screen of their own. Same aspect, so the names stay under their pieces. */
+  .band { max-width: 760px; margin-inline: auto; }
 
-  .labels {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: clamp(36px, 4vw, 56px);
+  .names { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
+  .names li { position: relative; }
+  .names a { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line-2); text-decoration: none; color: var(--ink); }
+  .names .idx { font: italic 400 var(--step-0)/1 var(--f-display); color: var(--ink-3); min-width: 1.6em; }
+  .names .nm { font: 400 var(--step-1)/1.1 var(--f-display); letter-spacing: -0.01em; }
+  .names a:hover .nm, .names a:focus-visible .nm { font-style: italic; }
+  .tie { display: none; }
+  @media (min-width: 1024px) {
+    .names { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 9.2%; padding-top: 30px; }
+    .names a { flex-direction: column; align-items: center; gap: 6px; border-top: 0; padding: 0; text-align: center; }
+    .names .idx { min-width: 0; }
+    .names .nm { font-size: var(--step-1); }
+    .tie { display: block; position: absolute; left: 50%; top: -30px; width: 1px; height: 22px; background: var(--ink-3); transform-origin: top; }
+    .tie::after { content: ''; position: absolute; left: -2px; bottom: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); }
   }
-  .exhibit {
-    display: grid;
-    grid-template-columns: 2.2rem minmax(0, 1fr);
-    gap: 0 12px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line-2);
-  }
-  .idx {
-    font: italic 400 var(--step-1)/1 var(--f-display);
-    color: var(--ink-3);
-    padding-top: 0.2em;
-  }
-  .name {
-    margin: 0;
-    font: 400 var(--step-2)/1.02 var(--f-display);
-    letter-spacing: -0.015em;
-  }
-  /* A badge with a middle dot is set as separate single line tags, so no pill ever wraps on a phone. */
-  .badge { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
-  .badge .tag { text-align: left; }
-  .badge .tag.more::before { display: none; }
-  .desc {
-    margin: 18px 0 0;
-    color: var(--ink-2);
-    max-width: 44ch;
-    text-wrap: pretty;
-  }
-  .go {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    margin-top: 14px;
-    font: 500 var(--step--1)/1.3 var(--f-sans);
-    letter-spacing: 0.02em;
-    overflow-wrap: anywhere;
-  }
-  .arrow { display: inline-block; transition: transform 0.35s var(--ease); }
+  @media (min-width: 640px) and (max-width: 1023.98px) { .shelf { aspect-ratio: 16 / 8; } .names { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 639.98px) { .shelf { aspect-ratio: 16 / 9; } .shelf > .frame-poster { object-fit: contain; scale: 1; } }
+
+  /* ---------- The products ---------- */
+  .products { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(64px, 8vw, 112px); margin-top: clamp(64px, 7vw, 104px); }
+  .product { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-content: start; scroll-margin-top: calc(var(--nav-h) + 24px); }
+  .p-visual { min-width: 0; }
+
+  .p-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; --stamp-size: 0.66rem; }
+  .p-meta .idx { font: italic 400 var(--step-1)/1 var(--f-display); color: var(--ink-3); }
+  .kinds { white-space: normal; }
+  .kinds .dot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 30%, transparent); }
+  .p-name { margin: 14px 0 0; font: 400 clamp(2.4rem, 1.6rem + 2.6vw, 4rem)/0.95 var(--f-display); letter-spacing: -0.02em; }
+  .p-desc { margin: 16px 0 0; max-width: 46ch; color: var(--ink-2); text-wrap: pretty; }
+  .go { margin: 20px 10px 0 0; }
+  .arrow { display: inline-block; transition: transform var(--t-fast) var(--ease); }
   .go:hover .arrow { transform: translate(2px, -2px); }
 
-  .library {
-    margin-top: clamp(88px, 10vw, 150px);
-    padding-top: clamp(28px, 3vw, 40px);
-    border-top: 1px solid var(--line-2);
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
-    gap: 18px clamp(24px, 4vw, 64px);
-    align-items: baseline;
+  /* A screenshot is a print on the wall. */
+  .print { position: relative; margin: 0; }
+  .print img { width: 100%; height: auto; border-radius: var(--radius-md); box-shadow: 0 0 0 1px rgb(20 21 27 / 0.06), var(--shadow-paper); background: var(--studio-3); }
+  .print.duo { padding-right: 15%; padding-bottom: 6%; }
+  .print.duo .phone {
+    position: absolute; right: 0; bottom: 0; width: 24%; border-radius: 14px;
+    box-shadow: 0 0 0 5px var(--ink), 0 26px 50px -24px rgb(20 21 27 / 0.6);
   }
-  .library > p { margin: 0; }
-  .lib-intro {
-    font: 400 var(--step-2)/1.1 var(--f-display);
-    letter-spacing: -0.015em;
-    max-width: 26ch;
-    text-wrap: balance;
-  }
-  .lib-intro em { font-style: italic; }
-  .packs {
-    grid-column: 2;
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 1.25em;
-    font: italic 400 var(--step-1)/1.4 var(--f-display);
-  }
-  .packs li { display: inline-flex; align-items: baseline; }
-  .packs a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--line-2);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-    transition: color 0.25s var(--ease), text-decoration-color 0.25s var(--ease);
-  }
-  .packs a:hover { color: var(--cobalt); text-decoration-color: currentColor; }
 
-  @media (max-width: 1000px) {
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    .frame-col { position: static; }
-    .shot { margin-bottom: 64px; }
-    .library { grid-template-columns: minmax(0, 1fr); }
-    .packs { grid-column: 1; }
+  /* A panel is a dark object in the pale room, like the departures board. */
+  .panel {
+    margin: 0; padding: clamp(20px, 2.6vw, 32px); border-radius: var(--radius);
+    background: var(--ink); color: var(--studio-2); box-shadow: var(--shadow-object);
   }
-  @media (max-width: 640px) {
-    .shot { aspect-ratio: 4 / 3; margin-bottom: 56px; }
+  /* Plugin Pilot: the flow its description states, drawn. */
+  .flow { display: grid; grid-template-columns: auto minmax(24px, 1fr) auto minmax(24px, 1fr) auto; align-items: center; min-height: 230px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .col.from { gap: 44px; }
+  .node { display: inline-block; padding: 9px 14px; border: 1px solid rgb(236 237 240 / 0.28); border-radius: var(--radius-sm); font: 500 var(--step--1)/1 var(--f-sans); white-space: nowrap; }
+  .node.hub { padding: 14px 18px; border-color: var(--neon); color: #fff; font: 400 var(--step-1)/1 var(--f-display); box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 18%, transparent), 0 0 28px -6px var(--neon); }
+  .wires { width: 100%; height: 100%; min-height: 200px; overflow: visible; }
+  .wires path { fill: none; stroke: rgb(236 237 240 / 0.35); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .site { display: flex; align-items: center; gap: 8px; font: 500 0.72rem/1 var(--f-mono); color: var(--board-dim, #a9acb5); white-space: nowrap; }
+  .site i { width: 8px; height: 8px; border-radius: 2px; background: var(--neon); opacity: 0.85; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 22px; padding-top: 16px; border-top: 1px solid rgb(236 237 240 / 0.14); }
+  .facts span { font: 600 0.75rem/1.3 var(--f-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--line-2); }
+  .facts span + span::before { content: '·'; margin-right: 10px; color: rgb(236 237 240 / 0.3); }
+  /* Phones: the same flow, top to bottom, with short drop lines instead of curves. */
+  @media (max-width: 520px) {
+    .flow { display: flex; flex-direction: column; align-items: center; gap: 0; min-height: 0; }
+    .wires { display: none; }
+    .col.from { flex-direction: row; gap: 10px; }
+    .col.sites { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px 12px; }
+    .site { font-size: 0.75rem; }
+    .node.hub, .col.sites { position: relative; margin-top: 30px; }
+    .node.hub::before, .col.sites::before {
+      content: ''; position: absolute; left: 50%; top: -30px; width: 1px; height: 22px; background: rgb(236 237 240 / 0.35);
+    }
+  }
+
+  /* This site: the real start of /llms.txt. */
+  .term { font: 400 0.82rem/1.65 var(--f-mono); }
+  .cmd { margin: 0 0 14px; color: #fff; }
+  .pr { color: var(--neon); margin-right: 6px; }
+  .term .out { margin: 0; overflow-wrap: anywhere; }
+  .ln { display: block; color: #a9acb5; }
+  .ln.h { margin-top: 10px; }
+  .ln.h:first-child { margin-top: 0; }
+  .ln.h { color: #fff; }
+  .ln.q { color: #c9cbd2; font-style: italic; }
+
+  /* Desktop: two rows of spreads, wide and narrow alternating; text beside or under the visual. */
+  @media (min-width: 1024px) {
+    .products { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: clamp(64px, 6vw, 96px); }
+    .p-plugin-pilot { grid-column: 1 / 6; }
+    .p-saasar { grid-column: 7 / -1; }
+    .p-prostuti { grid-column: 1 / 8; }
+    .p-this-site { grid-column: 9 / -1; }
+  }
+
+  /* ---------- The library ---------- */
+  .library { scroll-margin-top: calc(var(--nav-h) + 24px); margin-top: clamp(104px, 12vw, 176px); padding-top: clamp(28px, 3vw, 40px); border-top: 1px solid var(--line-2); }
+  .lib-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px clamp(20px, 3vw, 48px); align-items: end; }
+  .lib-n { margin: 0; font-size: clamp(5rem, 3rem + 9vw, 12rem); line-height: 0.78; letter-spacing: -0.04em; }
+  .lib-head .label { margin: 0 0 10px; }
+  .lib-intro { margin: 0; font: 400 var(--step-2)/1.1 var(--f-display); letter-spacing: -0.015em; max-width: 24ch; text-wrap: balance; }
+  .lib-intro em { font-style: italic; }
+
+  .packs { list-style: none; margin: clamp(40px, 4.4vw, 64px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+  @media (min-width: 720px) { .packs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .packs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 36px 20px; } }
+  .packs a { display: block; color: var(--ink); text-decoration: none; }
+  .pk-img { display: block; overflow: hidden; border-radius: var(--radius-sm); aspect-ratio: 800 / 460; background: var(--studio-3); box-shadow: 0 0 0 1px rgb(20 21 27 / 0.06); }
+  .pk-img img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform var(--t-slow) var(--ease); }
+  .pk-name { display: block; margin-top: 12px; font: 400 var(--step-1)/1.1 var(--f-display); letter-spacing: -0.01em; }
+  .pk-kind { display: block; margin-top: 4px; font: 500 var(--step--2)/1.3 var(--f-sans); letter-spacing: 0.03em; color: var(--ink-3); }
+  .packs a:hover .pk-img img, .packs a:focus-visible .pk-img img { transform: scale(1.04); }
+  .packs a:hover .pk-name, .packs a:focus-visible .pk-name { font-style: italic; color: var(--cobalt); }
+  .packs a:focus-visible { outline-offset: 6px; }
+
+  /* ---------- Arrival ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .names.settle { opacity: 1; transform: none; transition: none; }
+    :global(html.js) .names.settle li { opacity: 0; transform: translateY(12px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); transition-delay: calc(0.1s * var(--k)); }
+    :global(html.js) .names.settle.in li { opacity: 1; transform: none; }
+    :global(html.js) .names.settle .tie { transform: scaleY(0); transition: transform 0.6s var(--ease); transition-delay: calc(0.2s + 0.1s * var(--k)); }
+    :global(html.js) .names.settle.in .tie { transform: none; }
+    :global(html.js) .library.settle { opacity: 1; transform: none; transition: none; }
+    :global(html.js) .library.settle .packs li { opacity: 0; transform: translateY(14px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); transition-delay: calc(0.05s * var(--k) + 0.15s); }
+    :global(html.js) .library.settle.in .packs li { opacity: 1; transform: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .arrow, .packs a { transition: none; }
+    .arrow, .pk-img img { transition: none; }
   }
 </style>

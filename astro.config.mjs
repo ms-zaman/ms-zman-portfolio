@@ -2,6 +2,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import typegpu from 'unplugin-typegpu/vite';
+import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
@@ -67,7 +68,7 @@ export default defineConfig({
   },
   vite: {
     // Compiles the lab's 'use gpu' functions to WGSL (typegpu-kit).
-    plugins: [typegpu()],
+    plugins: [typegpu(), tailwindcss()],
     build: {
       rollupOptions: {
         output: {

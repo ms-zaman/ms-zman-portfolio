@@ -1,4 +1,8 @@
 ---
+/**
+ * 404, in the studio: an empty plinth under the violet tube (drawn in CSS, no
+ * image and no GPU), and the way back.
+ */
 import BlogLayout from '../layouts/BlogLayout.astro';
 ---
 
@@ -8,16 +12,19 @@ import BlogLayout from '../layouts/BlogLayout.astro';
   canonicalPath="/404"
   noindex={true}
 >
-  <div class="[ notfound ] [ wrapper ]">
-    <p class="nf-code">404</p>
-    <h1 class="nf-title">Lost at sea</h1>
-    <p class="nf-text">This page doesn&apos;t exist or has been moved. The harbour is this way.</p>
-    <a class="nf-home" href="/">Back to the harbour <svg aria-hidden="true"><use href="#i-arrow" /></svg></a>
+  <div class="wrap nf">
+    <div>
+      <p class="nf-code">Error 404</p>
+      <h1 class="nf-title">Nothing on this <em>plinth.</em></h1>
+      <p class="nf-text">This page does not exist or has been moved. The studio is this way.</p>
+      <a class="btn primary" href="/">Back to the studio</a>
+    </div>
+    <figure class="nf-plinth" aria-hidden="true">
+      <span class="tube"></span>
+      <span class="floor"></span>
+      <span class="top"></span>
+      <span class="face"></span>
+      <figcaption>No. 0, not on show</figcaption>
+    </figure>
   </div>
 </BlogLayout>
-
-<style>
-  .nf-home { display: inline-flex; align-items: center; gap: 14px; margin-top: 8px; padding: 14px 22px; border: 1px solid #2a7ae0; border-radius: 6px; background: var(--wake-btn); color: #fff; font-family: var(--display); font-size: 13.5px; letter-spacing: .2em; text-transform: uppercase; transition: background .3s; }
-  .nf-home:hover { background: var(--wake-btn-hi); }
-  .nf-home svg { width: 46px; height: 10px; }
-</style>

@@ -1,24 +1,28 @@
 ---
 /**
- * 01 #work, "Selected work". Four case studies as gallery rooms: a large
- * empty FRAME (the renderer composes that case's sculpture into it) on one
- * side, alternating, and the wall text on the other. Under the wall text, the
- * case's real screenshots as a CONTACT SHEET: a dark film strip on a lifted
- * card, frame numbers along the edge, and the photographer's china marker on
- * it (one frame circled, one ticked, a two word note in the margin). Each
- * frame opens full size. The route ends on one rubber stamp on its lit last
- * stop, carrying the status the route earned (a stop that reads "Approved
- * <date>" keeps the date and lets the stamp say the word; a stop that says the
- * status in its own words keeps them, and the stamp is then decorative).
- * Every fact comes from content.ts.
+ * 01 #work, "Selected work": four case files.
+ *
+ * Each case reads in the order a hiring manager asks: what is it and what did it achieve (name,
+ * kind, the readings, large), what does it look like (the real screens on a light box), how did
+ * it get there (the route, the spine of the story, ending on the status it earned) and the way
+ * in. The case's sculpture stands beside the light box as the object made for it: smaller than
+ * before, so the evidence leads.
+ *
+ * The light box is a dark ink sheet in the pale room (like the departures board). Its large
+ * print is the frame the editor circled on the contact sheet strip under it, in grease pencil
+ * (the hand: design, not fact). Picking another frame on the strip puts it on the print; the
+ * print opens the viewer (a native <dialog> at the end of the section: previous and next, arrow
+ * keys, Esc). Without script every frame is a plain link to the full screenshot.
+ *
+ * Motion: each case arrives once as it comes into view (src/scripts/settle.ts adds .in): the
+ * head and the light box rise in, the route's line draws stop by stop, and the stamp is pressed
+ * on the last stop. The sculpture frame never moves (the live studio composes into it). Reduced
+ * motion: everything is simply there. Every fact comes from content.ts.
  */
 import { cases } from './content';
-import { SHOT_IDS } from '../../studio/contract';
-import type { ShotId } from '../../studio/contract';
 import Stamp from './Stamp.astro';
 import Mark from './Mark.astro';
-const shotNo = (slug: string) => SHOT_IDS.indexOf(('case-' + slug) as ShotId) + 1;
-/** The print's small copy (public/work/<slug>/thumb/<name>-<h>.webp, made from the full screenshot at 160 and 320 px tall); the link keeps the full size. */
+/** The print's small copy (public/work/<slug>/thumb/<name>-<h>.webp, made from the full screenshot at 160 and 320 px tall). */
 const thumb = (src: string, h: number) => src.replace(/\/([^/]+)\.webp$/, `/thumb/$1-${h}.webp`);
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 
@@ -30,9 +34,9 @@ const NEON: Record<string, string> = {
 };
 const pad = (n: number) => String(n).padStart(2, '0');
 /**
- * The hand on each sheet (design, not fact): which frame is circled, which gets
- * a tick, and the margin note. Notes are decorative and aria-hidden, two words
- * at most, in the editor's voice, never a claim about the work.
+ * The hand on each strip (design, not fact): which frame is circled (and so on the print first),
+ * which gets a tick, and the margin note. Notes are decorative and aria hidden, two words at
+ * most, in the editor's voice, never a claim about the work.
  */
 const HAND: Record<string, { circle: number; tick: number; note: string }> = {
   hermizon: { circle: 0, tick: 2, note: 'use this' },
@@ -59,317 +63,451 @@ const lastStop = (route: string[]) => {
   if (m) return { text: m[2], stamp: status, decorative: false };
   return { text, stamp: status, decorative: stampFor(text) === status };
 };
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
 ---
 <section class="room work" id="work" style="--neon: var(--neon-cyan)" aria-labelledby="work-title">
   <div class="wrap">
     <header class="room-head settle">
       <span class="no">01</span>
       <h2 id="work-title">Selected <em>work</em></h2>
-      <span class="note">{words[cases.length] ?? cases.length} pieces</span>
-      <p class="lede">Four recent cases, each with the route it took to go live and the real screens underneath.</p>
+      <span class="note">{words[cases.length] ?? cases.length} case files</span>
+      <p class="lede">Four recent cases: what each achieved, the real screens, and the route it took to go live.</p>
     </header>
 
     <div class="cases">
-      {cases.map((c, i) => (
-        <article
-          class:list={['case', { flip: i % 2 === 1 }]}
-          id={'case-' + c.slug}
-          style={`--neon: ${NEON[c.slug] ?? 'var(--neon-cyan)'}`}
-          aria-labelledby={`case-${c.slug}-name`}
-        >
-          <div class="media">
-            <div class="frame" data-shot={'case-' + c.slug}>
-              <img class="frame-poster" src={`/studio/posters/case-${c.slug}.avif`} alt="" loading="lazy" decoding="async" width="800" height="1000" />
-              <span class="frame-caption" aria-hidden="true">No. {shotNo(c.slug)}, made for {c.name}</span>
-            </div>
-          </div>
+      {cases.map((c, i) => {
+        const h = hand(c.slug, c.shots.length);
+        const first = c.shots[h.circle] ?? c.shots[0];
+        return (
+          <article
+            class:list={['case', 'settle', { flip: i % 2 === 1 }]}
+            id={'case-' + c.slug}
+            style={`--neon: ${NEON[c.slug] ?? 'var(--neon-cyan)'}`}
+            aria-labelledby={`case-${c.slug}-name`}
+          >
+            <header class="c-head">
+              <div class="c-title">
+                <p class="meta"><span class="index">Case {pad(i + 1)}</span><span class:list={[badgeVariants({ variant: 'outline' }), 'case-tag']} data-slot="badge">{c.tag}</span></p>
+                <h3 class="name display" id={`case-${c.slug}-name`}>{c.name}</h3>
+                <p class="sub">{c.sub}</p>
+              </div>
+              <dl class="readings" style={`--r: ${c.readings.length}`}>
+                {c.readings.map((r) => (
+                  <div class="rd">
+                    <dt>{r.s}</dt>
+                    <dd>{r.b}</dd>
+                  </div>
+                ))}
+              </dl>
+            </header>
 
-          <div class="wall">
-            <div class="meta settle">
-              <span class="index">Case {pad(i + 1)}</span>
-              <span class="tag">{c.tag}</span>
-            </div>
-            <h3 class="name display settle" id={`case-${c.slug}-name`}>{c.name}</h3>
-            <p class="sub settle">{c.sub}</p>
-            <p class="desc settle">{c.desc}</p>
-
-            <dl class="readings settle" style={`--r: ${c.readings.length}`}>
-              {c.readings.map((r) => (
-                <div class="rd">
-                  <dt>{r.s}</dt>
-                  <dd>{r.b}</dd>
+            <div class="c-body">
+              <div class="media">
+                <div class="frame" data-shot={'case-' + c.slug}>
+                  <img class="frame-poster" src={`/studio/posters/case-${c.slug}.avif`} alt="" loading="lazy" decoding="async" width="800" height="1000" />
+                  <span class="frame-caption" aria-hidden="true">Made for {c.name}</span>
                 </div>
-              ))}
-            </dl>
+              </div>
 
-            <div class="route settle">
-              <p class="label" id={`case-${c.slug}-route`}>Route</p>
-              <ol aria-labelledby={`case-${c.slug}-route`} style={`--n: ${c.route.length}`}>
-                {c.route.map((step, k) => {
-                  const last = k === c.route.length - 1 ? lastStop(c.route) : null;
-                  return (
-                    <li>
-                      {last ? last.text : step}
-                      {last?.stamp && (
-                        <span class="stamp-slot"><Stamp text={last.stamp} ink="clay" tilt={-3 + i * 1.6} decorative={last.decorative} /></span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            <p class="cta settle">
-              <a class="btn" href={c.href} target="_blank" rel="noopener">
-                {c.linkLabel}
-                <span class="sr-only"> (opens in a new tab)</span>
-                <svg class="arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-            </p>
-
-            <div class="sheet settle">
-              <p class="label">Contact sheet, {c.shots.length} frames</p>
-              <div class="card">
-                <ol class="strip" role="list">
+              <div class="lightbox" data-lightbox>
+                <a class="print" href={first.src} target="_blank" rel="noopener" data-print>
+                  <img src={first.src} alt={`${c.name}, ${first.label}: screenshot`} width={first.w} height={first.h} loading="lazy" decoding="async" data-print-img />
+                  <span class="sr-only" data-print-sr> (opens the viewer)</span>
+                </a>
+                <p class="print-cap" aria-hidden="true">
+                  <span class="edge" data-print-no>{pad(h.circle + 1)}</span>
+                  <span data-print-label>{first.label}</span>
+                  <span class="hint">Enlarge</span>
+                </p>
+                <ol class="strip" role="list" aria-label={`${c.name}: ${c.shots.length} screens`}>
                   {c.shots.map((s, k) => (
                     <li class="fr" style={`--ar: ${s.w} / ${s.h}`}>
-                      <span class="edge" aria-hidden="true">{pad(k + 1)}</span>
-                      <a href={s.src} target="_blank" rel="noopener">
+                      <a
+                        href={s.src}
+                        target="_blank"
+                        rel="noopener"
+                        data-frame
+                        data-case={c.name}
+                        data-label={s.label}
+                        data-w={s.w}
+                        data-h={s.h}
+                        data-no={pad(k + 1)}
+                        aria-current={k === h.circle ? 'true' : undefined}
+                      >
+                        <span class="edge" aria-hidden="true">{pad(k + 1)}</span>
                         <span class="shot">
-                          <img src={thumb(s.src, 160)} srcset={`${thumb(s.src, 160)} 1x, ${thumb(s.src, 320)} 2x`} alt={`${c.name} screenshot`} width={s.w} height={s.h} loading="lazy" decoding="async" />
-                          {k === hand(c.slug, c.shots.length).circle && <Mark kind="circle" />}
-                          {k === hand(c.slug, c.shots.length).tick && <Mark kind="tick" />}
+                          <img src={thumb(s.src, 160)} srcset={`${thumb(s.src, 160)} 1x, ${thumb(s.src, 320)} 2x`} alt="" width={s.w} height={s.h} loading="lazy" decoding="async" />
+                          {k === h.circle && <Mark kind="circle" />}
+                          {k === h.tick && <Mark kind="tick" />}
                         </span>
-                        <span class="cap">{s.label}</span>
-                        <span class="sr-only"> (opens full size in a new tab)</span>
+                        <span class="sr-only">{s.label}</span>
                       </a>
-                      {k === hand(c.slug, c.shots.length).circle && (
-                        <Mark kind="note" text={hand(c.slug, c.shots.length).note} class="margin-note" tilt={-4 + (i % 2) * 2} />
-                      )}
                     </li>
                   ))}
                 </ol>
-                <Mark kind="note" text={hand(c.slug, c.shots.length).note} class="corner-note" tilt={-4 + (i % 2) * 2} />
+                <Mark kind="note" text={h.note} class="sheet-note" tilt={-4 + (i % 2) * 2} />
               </div>
             </div>
-          </div>
-        </article>
-      ))}
+
+            <div class="c-foot">
+              <div class="story">
+                <p class="desc">{c.desc}</p>
+                <p class="cta">
+                  <a class:list={[buttonVariants({ variant: 'outline' }), 'case-link']} data-slot="button" href={c.href} target="_blank" rel="noopener">
+                    {c.linkLabel}
+                    <span class="sr-only"> (opens in a new tab)</span>
+                    <svg class="arrow" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </a>
+                </p>
+              </div>
+
+              <div class="route">
+                <p class="label" id={`case-${c.slug}-route`}>Route</p>
+                <ol aria-labelledby={`case-${c.slug}-route`} style={`--n: ${c.route.length}`}>
+                  {c.route.map((step, k) => {
+                    const last = k === c.route.length - 1 ? lastStop(c.route) : null;
+                    return (
+                      <li style={`--k: ${k}`}>
+                        <span class="stop-no" aria-hidden="true">{pad(k + 1)}</span>
+                        <span class="stop-t">{last ? last.text : step}</span>
+                        {last?.stamp && (
+                          <span class="stamp-slot"><Stamp text={last.stamp} ink="clay" tilt={-3 + i * 1.6} decorative={last.decorative} /></span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </div>
   </div>
+
+  <!-- The viewer: one dialog for every light box. Filled by the script below. -->
+  <dialog class="viewer dark" data-viewer aria-labelledby="viewer-cap">
+    <div class="v-bar">
+      <p class="v-cap" id="viewer-cap"><span data-v-name></span><span class="v-count" data-v-count></span></p>
+      <a class:list={[buttonVariants({ variant: 'ghost', size: 'sm' }), 'v-open']} data-slot="button" data-v-open target="_blank" rel="noopener">Open original<span class="sr-only"> (opens in a new tab)</span></a>
+      <button class={buttonVariants({ variant: 'outline' })} data-slot="button" type="button" data-v-close>Close</button>
+    </div>
+    <div class="v-stage" data-v-stage>
+      <img data-v-img alt="" decoding="async" />
+    </div>
+    <div class="v-nav">
+      <button class={buttonVariants({ variant: 'outline', size: 'icon-lg' })} data-slot="button" type="button" data-v-prev aria-label="Previous screen"><span aria-hidden="true">←</span></button>
+      <button class={buttonVariants({ variant: 'outline', size: 'icon-lg' })} data-slot="button" type="button" data-v-next aria-label="Next screen"><span aria-hidden="true">→</span></button>
+    </div>
+  </dialog>
 </section>
 
+<script>
+  // Light boxes and the viewer. Progressive: every frame and the print are plain links to the full
+  // screenshot; this only takes over an ordinary click, so a modifier or middle click still opens a tab.
+  const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.defaultPrevented;
+  const framesOf = (box: Element) => Array.from(box.querySelectorAll<HTMLAnchorElement>('a[data-frame]'));
+
+  // Picking a frame on the strip puts it on the print.
+  const select = (box: Element, link: HTMLAnchorElement) => {
+    const img = box.querySelector<HTMLImageElement>('[data-print-img]')!;
+    const print = box.querySelector<HTMLAnchorElement>('[data-print]')!;
+    framesOf(box).forEach((f) => f.removeAttribute('aria-current'));
+    link.setAttribute('aria-current', 'true');
+    img.width = Number(link.dataset.w);
+    img.height = Number(link.dataset.h);
+    img.src = link.href;
+    img.alt = `${link.dataset.case}, ${link.dataset.label}: screenshot`;
+    print.href = link.href;
+    box.querySelector('[data-print-no]')!.textContent = link.dataset.no ?? '';
+    box.querySelector('[data-print-label]')!.textContent = link.dataset.label ?? '';
+  };
+
+  const viewer = document.querySelector<HTMLDialogElement>('[data-viewer]');
+  const canView = !!viewer && typeof viewer.showModal === 'function';
+  if (!canView) document.querySelectorAll('[data-print-sr]').forEach((el) => (el.textContent = ' (opens full size)'));
+
+  let frames: HTMLAnchorElement[] = [];
+  let at = 0;
+  const show = (i: number) => {
+    if (!viewer) return;
+    at = (i + frames.length) % frames.length;
+    const f = frames[at];
+    const img = viewer.querySelector<HTMLImageElement>('[data-v-img]')!;
+    const label = `${f.dataset.case}, ${f.dataset.label}`;
+    img.width = Number(f.dataset.w);
+    img.height = Number(f.dataset.h);
+    img.src = f.href;
+    img.alt = `${label}: screenshot`;
+    viewer.querySelector('[data-v-name]')!.textContent = label;
+    viewer.querySelector('[data-v-count]')!.textContent = `${pad(at + 1)} / ${pad(frames.length)}`;
+    viewer.querySelector<HTMLAnchorElement>('[data-v-open]')!.href = f.href;
+    const many = frames.length > 1;
+    viewer.querySelector<HTMLButtonElement>('[data-v-prev]')!.hidden = !many;
+    viewer.querySelector<HTMLButtonElement>('[data-v-next]')!.hidden = !many;
+  };
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as Element;
+    const frame = target.closest<HTMLAnchorElement>('[data-lightbox] a[data-frame]');
+    if (frame && plain(e)) {
+      e.preventDefault();
+      select(frame.closest('[data-lightbox]')!, frame);
+      return;
+    }
+    const print = target.closest<HTMLAnchorElement>('[data-lightbox] a[data-print]');
+    if (print && canView && plain(e)) {
+      e.preventDefault();
+      const box = print.closest('[data-lightbox]')!;
+      frames = framesOf(box);
+      show(Math.max(0, frames.findIndex((f) => f.getAttribute('aria-current') === 'true')));
+      viewer!.showModal();
+    }
+  });
+
+  if (viewer && canView) {
+    viewer.querySelector('[data-v-prev]')!.addEventListener('click', () => show(at - 1));
+    viewer.querySelector('[data-v-next]')!.addEventListener('click', () => show(at + 1));
+    viewer.querySelector('[data-v-close]')!.addEventListener('click', () => viewer.close());
+    // A click on the dark ground around the screen closes it, like the backdrop.
+    viewer.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      if (t === viewer || t.matches('[data-v-stage]')) viewer.close();
+    });
+    viewer.addEventListener('keydown', (e) => {
+      if (frames.length < 2) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); }
+    });
+    viewer.addEventListener('close', () => viewer.querySelector('[data-v-img]')!.removeAttribute('src'));
+  }
+</script>
+
 <style>
-  .cases { display: grid; gap: clamp(72px, 9vw, 140px); }
+  .cases { display: grid; gap: clamp(72px, 8vw, 120px); }
 
-  /* ---------- One gallery room per case ---------- */
-  .case {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(40px, 6vw, 56px);
-  }
+  /* ---------- One case file ---------- */
+  .case { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: clamp(28px, 4vw, 48px); }
 
-  .media { display: grid; place-items: center; padding-bottom: 36px; }
-  .frame {
-    aspect-ratio: 4 / 5;
-    width: min(100%, 460px);
-  }
-  .frame-caption { white-space: nowrap; }
-
-  @media (min-width: 960px) {
-    .case {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      grid-template-areas: 'media wall';
-      column-gap: clamp(56px, 7vw, 128px);
-      align-items: start;
-      min-height: calc(100svh - var(--nav-h));
-    }
-    .case.flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: 'wall media'; }
-    .media { grid-area: media; }
-    .wall { grid-area: wall; }
-
-    /* The frame holds still at the centre of the viewport while its wall
-       text scrolls past, so the sculpture gets a long, calm look. */
-    .media {
-      position: sticky;
-      top: calc(var(--nav-h) + 20px);
-      height: calc(100svh - var(--nav-h) - 40px);
-      max-height: 980px;
-      container-type: size;
-      padding-bottom: 0;
-    }
-    .frame { width: min(100cqw, (100cqh - 44px) * 0.8); }
-    .wall { padding-block: clamp(24px, 6vh, 80px); }
-  }
-
-  /* ---------- Wall text ---------- */
-  .wall { min-width: 0; max-width: 660px; }
-  .case.flip .wall { justify-self: end; }
-
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-  .index {
-    font: 500 var(--step--1)/1 var(--f-sans); letter-spacing: 0.08em;
-    font-variant-numeric: tabular-nums; color: var(--ink-3);
-  }
-  .tag { white-space: normal; }
-
+  /* The head: name and kind on the left, the readings on the right, on one baseline. */
+  .c-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: end; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; }
+  .index { font: 500 var(--step--1)/1 var(--f-mono); letter-spacing: 0.02em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .case-tag { white-space: normal; }
   /* Capped at 1.2 times the room's h2 (step 3), so the h2 > h3 order holds at every width. */
   .name {
-    margin: clamp(22px, 3vw, 36px) 0 0;
+    margin: clamp(16px, 2vw, 24px) 0 0;
     font-size: min(clamp(3.1rem, 1.6rem + 5vw, 7rem), calc(var(--step-3) * 1.2));
-    line-height: 0.9;
-    text-wrap: balance;
+    line-height: 0.9; text-wrap: balance;
   }
-  .sub {
-    margin: 14px 0 0;
-    font: italic 400 var(--step-2)/1.15 var(--f-display);
-    color: var(--ink-2);
-    text-wrap: balance;
-  }
-  .desc {
-    margin: clamp(22px, 2.6vw, 32px) 0 0;
-    max-width: 54ch;
-    color: var(--ink-2);
-    text-wrap: pretty;
-  }
+  .sub { margin: 12px 0 0; font: italic 400 var(--step-2)/1.15 var(--f-display); color: var(--ink-2); text-wrap: balance; }
 
-  /* Readings: serif numerals over small sans labels, divided by hairlines. */
-  .readings {
-    display: grid; grid-template-columns: repeat(var(--r), auto); justify-content: start;
-    margin: clamp(28px, 3.4vw, 44px) 0 0;
-    border-top: 1px solid var(--line);
-  }
-  .rd {
-    display: flex; flex-direction: column-reverse; justify-content: flex-end;
-    gap: 8px; padding: 18px clamp(20px, 2.6vw, 36px) 0;
-    border-left: 1px solid var(--line);
-  }
+  .readings { display: grid; grid-template-columns: repeat(var(--r), auto); justify-content: start; margin: 0; }
+  .rd { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; padding: 0 clamp(18px, 2.4vw, 36px); border-left: 1px solid var(--line-2); }
   .rd:first-child { border-left: 0; padding-left: 0; }
+  .rd dd { margin: 0; font: 400 clamp(2.8rem, 2rem + 2.6vw, 4.6rem)/0.86 var(--f-display); letter-spacing: -0.025em; font-variant-numeric: lining-nums; }
+  .rd dt { font: 500 var(--step--1)/1.3 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em; max-width: 14ch; }
   @media (max-width: 520px) {
     .readings { grid-template-columns: repeat(var(--r), minmax(0, 1fr)); }
-    .rd { padding-inline: 14px 8px; }
-  }
-  .rd dd {
-    margin: 0;
-    font: 400 clamp(2.4rem, 1.8rem + 2vw, 3.6rem)/0.9 var(--f-display);
-    letter-spacing: -0.02em; font-variant-numeric: lining-nums;
-  }
-  .rd dt { font: 500 var(--step--1)/1.3 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em; }
-
-  /* Route: a hairline timeline; the last stop is lit with the section neon. */
-  .route { margin-top: clamp(32px, 3.6vw, 48px); }
-  .route .label { margin: 0 0 14px; }
-  .route ol { list-style: none; margin: 0; padding: 0; counter-reset: stop; }
-  .route li {
-    counter-increment: stop;
-    position: relative;
-    padding: 0 0 14px 26px;
-    font-size: var(--step--1); line-height: 1.4; color: var(--ink-2);
-  }
-  .route li::before {
-    content: ''; position: absolute; left: 4px; top: 0.45em;
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--studio); border: 1px solid var(--line-2);
-  }
-  .route li::after {
-    content: ''; position: absolute; left: 7.5px; top: calc(0.45em + 9px); bottom: 0;
-    width: 1px; background: var(--line-2);
-  }
-  .route li:last-child { padding-bottom: 0; color: var(--ink); font-weight: 600; }
-  .route li:last-child::after { display: none; }
-  .route li:last-child::before {
-    background: var(--ink); border-color: var(--ink);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 55%, transparent);
+    .rd { padding-inline: 12px 6px; }
+    .rd dd { font-size: 2.6rem; }
   }
 
-  @media (min-width: 1180px) {
-    .route ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 14px; }
-    .route li { padding: 22px 0 0; }
-    .route li::before { left: 0; top: -3px; }
-    .route li::after { left: 0; right: -14px; top: 0; bottom: auto; width: auto; height: 1px; z-index: -1; }
-    .route li:last-child::after { display: block; right: 0; }
-    .route li:last-child { padding-bottom: 0; }
+  /* ---------- The body: the object and the light box ---------- */
+  .c-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: end; }
+  .media { display: grid; place-items: center; padding-bottom: 30px; }
+  .frame { aspect-ratio: 4 / 5; width: min(100%, 300px); }
+  .frame-caption { white-space: nowrap; }
+
+  .lightbox {
+    --pad: clamp(12px, 1.6vw, 18px);
+    --print-h: clamp(300px, 36vw, 400px);
+    position: relative; min-width: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'print' 'cap' 'strip';
+    padding: var(--pad) var(--pad) 0;
+    background: var(--ink); color: var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow-object);
   }
-
-  /* The stamp sits under the last stop's words, pressed a little off square. */
-  .stamp-slot { display: block; margin-top: 10px; --stamp-size: 0.62rem; }
-  @media (min-width: 1180px) { .stamp-slot { margin-top: 12px; } }
-
-  .cta { margin: clamp(32px, 3.6vw, 44px) 0 0; }
-  .arrow { transition: transform 0.3s var(--ease); }
-  .btn:hover .arrow { transform: translate(2px, -2px); }
-
-  /* ---------- Contact sheet: the real screenshots on a film strip ---------- */
-  .sheet { margin-top: clamp(40px, 4.6vw, 60px); padding-top: 22px; border-top: 1px solid var(--line); }
-  .sheet .label { margin: 0 0 18px; }
-  /* The lifted card: a sheet of paper on the wall; the note lives in its bottom margin. */
-  .card {
-    position: relative;
-    padding: 12px 12px 44px;
-    background: var(--studio-2);
-    border-radius: 10px;
-    box-shadow: 0 1px 0 rgb(20 21 27 / 0.05), 0 22px 44px -28px rgb(20 21 27 / 0.45);
+  /* The print: the whole screen at its own shape, as large as the box allows, centred on the ink. */
+  .print {
+    grid-area: print; position: relative; display: flex; align-items: center; justify-content: center;
+    height: var(--print-h); min-width: 0; border-radius: var(--radius-xs); cursor: zoom-in;
   }
+  /* Max sizes against the box itself (a percentage height would not resolve in an auto row). */
+  .print img {
+    max-width: 100%; max-height: var(--print-h); width: auto; height: auto; min-width: 0;
+    border-radius: var(--radius-xs); background: #272932;
+    box-shadow: 0 0 0 1px rgb(236 237 240 / 0.08), 0 16px 40px -18px rgb(0 0 0 / 0.7);
+    transition: transform var(--t-slow) var(--ease);
+  }
+  .print:hover img, .print:focus-visible img { transform: scale(1.012); }
+  .print:focus-visible { outline: 2px solid var(--studio-2); outline-offset: 3px; }
+  .print-cap {
+    grid-area: cap; display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 12px 2px 10px;
+    font: 500 0.78rem/1.2 var(--f-sans); letter-spacing: 0.02em; color: var(--studio-2);
+  }
+  .print-cap .edge { font: 500 var(--step--2)/1 var(--f-mono); color: var(--line-2); font-variant-numeric: tabular-nums; }
+  .print-cap .hint { margin-left: auto; color: var(--line-2); }
+
+  /* The contact sheet strip: every frame, one size, the hand on it. */
   .strip {
-    --h: clamp(112px, 5vw + 72px, 146px);
-    list-style: none; margin: 0; padding: 10px 14px 12px;
-    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 12px;
-    background: var(--ink); border-radius: 4px;
-    color: var(--line);
+    grid-area: strip;
+    --h: 76px;
+    list-style: none; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad) 44px;
+    display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none;
+    border-top: 1px solid rgb(236 237 240 / 0.12);
   }
-  .fr { position: relative; min-width: 0; }
-  /* Film edge: a tiny tabular number above each frame. */
-  .edge {
-    display: block; margin: 0 0 5px 1px;
-    font: 500 0.58rem/1 var(--f-sans); letter-spacing: 0.12em; font-variant-numeric: tabular-nums;
-    color: var(--line-2);
-  }
+  .strip::-webkit-scrollbar { display: none; }
+  .fr { position: relative; flex: none; }
   .fr a { display: block; text-decoration: none; color: inherit; border-radius: 3px; }
-  .fr a:focus-visible { outline-color: var(--studio); outline-offset: 4px; }
+  .fr a:focus-visible { outline: 2px solid var(--studio-2); outline-offset: 4px; }
+  .edge { display: block; margin: 0 0 5px 1px; font: 500 0.58rem/1 var(--f-mono); letter-spacing: 0.08em; color: var(--line-2); font-variant-numeric: tabular-nums; }
   .shot { position: relative; display: block; }
   .fr img {
-    height: var(--h); width: auto; aspect-ratio: var(--ar);
-    object-fit: cover; object-position: top;
-    border-radius: 2px; background: var(--studio-3);
-    transition: filter 0.4s var(--ease);
+    height: var(--h); width: auto; aspect-ratio: var(--ar); object-fit: cover; object-position: top;
+    border-radius: 2px; background: var(--studio-3); opacity: 0.5;
+    transition: opacity var(--t-fast) var(--ease);
   }
-  .fr .cap {
-    display: block; width: 0; min-width: 100%; padding: 7px 1px 0;
-    font: 500 0.7rem/1.25 var(--f-sans); letter-spacing: 0.02em;
-    color: var(--line); text-wrap: balance;
+  .fr a:hover img, .fr a:focus-visible img { opacity: 0.85; }
+  /* The frame on the print: full brightness and a lit edge under it. */
+  .fr a[aria-current='true'] img { opacity: 1; }
+  .fr a[aria-current='true'] .edge { color: var(--studio-2); }
+  .fr a[aria-current='true'] .shot::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px; border-radius: 2px; background: var(--neon);
   }
-  .fr a:hover img, .fr a:focus-visible img { filter: brightness(1.06); }
-  .fr a:hover .cap, .fr a:focus-visible .cap { color: #fff; }
-  /* The margin note hangs on the paper directly under the circled frame, tilted toward it; the
-     tick sits inside the image's corner, clear of the caption. */
-  .fr :global(.margin-note) { position: absolute; left: 2px; top: calc(100% + 24px); z-index: 1; }
-  .fr :global(.margin-note) { transform-origin: 0 0; }
-  .shot :global(.tick) { right: -3px; bottom: 4px; }
-  /* The copy in the paper's corner is for the phone strip only (where the strip scrolls and clips). */
-  .card :global(.corner-note) { display: none; position: absolute; left: 24px; bottom: 11px; }
+  .shot :global(.tick) { right: -4px; bottom: 4px; }
+  .lightbox :global(.sheet-note) { position: absolute; left: clamp(16px, 2vw, 24px); bottom: 12px; color: #e9714f; mix-blend-mode: normal; }
 
-  @media (max-width: 959px) {
-    .case.flip .wall { justify-self: start; }
-  }
-  /* On a phone the card bleeds to the screen edges and the strip slides
-     sideways inside it, snapping frame by frame, instead of wrapping. */
-  @media (max-width: 600px) {
-    .card { margin-inline: calc(-1 * var(--gutter)); border-radius: 0; padding-inline: 0; }
-    .strip {
-      --h: 132px;
-      flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
-      scroll-snap-type: x mandatory; scrollbar-width: none;
-      margin-inline: 12px; padding: 12px 16px 14px;
-      scroll-padding-inline: 16px;
+  /* From 1024 px the frames stand in a column beside the print, so the print gets the height. */
+  @media (min-width: 1024px) {
+    .lightbox {
+      --print-h: clamp(340px, 46vh, 460px);
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'print strip' 'cap strip';
+      column-gap: var(--pad); padding-bottom: 0;
     }
-    .strip::-webkit-scrollbar { display: none; }
-    .fr { flex: none; scroll-snap-align: start; }
-    .sheet .label { margin-bottom: 12px; }
-    /* The scrolling strip clips anything below a frame: the note moves to the paper's corner. */
-    .fr :global(.margin-note) { display: none; }
-    .card :global(.corner-note) { display: inline-block; }
+    .strip {
+      --h: auto;
+      flex-direction: column; overflow: visible; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0 0;
+      padding: var(--pad) var(--pad) 56px; gap: 12px;
+      border-top: 0; border-left: 1px solid rgb(236 237 240 / 0.12);
+    }
+    .fr img { width: 84px; height: auto; max-height: 96px; }
+    .lightbox :global(.sheet-note) { left: auto; right: 16px; bottom: 14px; }
+  }
+
+  /* ---------- The foot: the story and its route ---------- */
+  .c-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .desc { margin: 0; max-width: 56ch; color: var(--ink-2); text-wrap: pretty; }
+  .cta { margin: 26px 0 0; }
+  .arrow { transition: transform var(--t-fast) var(--ease); }
+  .case-link:hover .arrow { transform: translate(2px, -2px); }
+
+  /* Route: on phones a vertical line of stops; from 1024 px a horizontal one under the story. */
+  .route .label { margin: 0 0 16px; }
+  .route ol { position: relative; list-style: none; margin: 0; padding: 0; }
+  .route li {
+    position: relative; display: grid; grid-template-columns: 2.4ch minmax(0, 1fr); column-gap: 12px; align-items: baseline;
+    padding: 0 0 16px 22px; font-size: var(--step--1); line-height: 1.4; color: var(--ink-2);
+  }
+  .stop-no { font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .route li::before {
+    content: ''; position: absolute; left: 0; top: 0.42em; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--studio); border: 1px solid var(--ink-3); z-index: 1;
+  }
+  .route li::after { content: ''; position: absolute; left: 4px; top: calc(0.42em + 10px); bottom: -0.3em; width: 1px; background: var(--line-2); transform-origin: top; }
+  .route li:last-child { padding-bottom: 0; color: var(--ink); font-weight: 600; }
+  .route li:last-child::after { display: none; }
+  .route li:last-child::before { background: var(--ink); border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 55%, transparent); }
+  .stamp-slot { grid-column: 2; display: block; width: fit-content; margin-top: 10px; transform-origin: left center; --stamp-size: 0.66rem; }
+
+  /* Under 1024 px the evidence comes first: the light box straight after the head, and the
+     sculpture after it, smaller, as the object made for the case. */
+  @media (max-width: 1023.98px) {
+    .lightbox { order: 1; margin-inline: calc(-1 * var(--gutter) / 2); }
+    .media { order: 2; padding-bottom: 30px; }
+    .frame { width: min(52%, 220px); }
+  }
+  @media (max-width: 600px) {
+    .lightbox { --print-h: 300px; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
+    .print-cap .hint { display: none; }
+  }
+
+  /* ---------- Desktop: one case, about one screen ---------- */
+  @media (min-width: 1024px) {
+    .case { row-gap: clamp(36px, 4.4vh, 56px); }
+    .c-head { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 24px; }
+    .readings { justify-self: end; justify-content: end; padding-bottom: 0.4em; }
+    .c-body { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+    .media { grid-column: 1 / 4; padding-bottom: 34px; }
+    .frame { width: 100%; }
+    .lightbox { grid-column: 4 / -1; }
+    .case.flip .media { grid-column: 10 / -1; grid-row: 1; }
+    .case.flip .lightbox { grid-column: 1 / 10; grid-row: 1; }
+    .c-foot { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+    .story { grid-column: 1 / 6; }
+    .route { grid-column: 7 / -1; }
+    .route ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 16px; }
+    .route li { display: block; padding: 22px 0 0; }
+    .stop-no { display: block; margin-bottom: 8px; }
+    .route li::before { left: 0; top: -4px; }
+    .route li::after { left: 0; right: -16px; top: 0; bottom: auto; width: auto; height: 1px; z-index: 0; transform-origin: left; }
+    .route li:last-child::after { display: block; right: 0; background: linear-gradient(90deg, var(--line-2), transparent); }
+    .stamp-slot { margin-top: 12px; }
+  }
+
+  /* ---------- Arrival ---------- */
+  /* The case itself does not fade: its sculpture frame stays put for the live studio. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .case.settle { opacity: 1; transform: none; transition: none; }
+    :global(html.js) .case.settle :is(.c-head, .lightbox, .story) {
+      opacity: 0; transform: translateY(22px);
+      transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+    }
+    :global(html.js) .case.settle .lightbox { transition-delay: 0.12s; }
+    :global(html.js) .case.settle .story { transition-delay: 0.24s; }
+    :global(html.js) .case.settle.in :is(.c-head, .lightbox, .story) { opacity: 1; transform: none; }
+
+    /* The route draws stop by stop: each dot lands, then its line runs to the next. */
+    :global(html.js) .case.settle .route li::before { transform: scale(0); transition: transform 0.4s var(--ease); transition-delay: calc(0.35s + 0.16s * var(--k)); }
+    :global(html.js) .case.settle .route li::after { transform: scaleY(0); transition: transform 0.4s var(--ease); transition-delay: calc(0.45s + 0.16s * var(--k)); }
+    :global(html.js) .case.settle .route .stop-t, :global(html.js) .case.settle .route .stop-no { opacity: 0; transition: opacity 0.5s var(--ease); transition-delay: calc(0.4s + 0.16s * var(--k)); }
+    :global(html.js) .case.settle.in .route li::before { transform: none; }
+    :global(html.js) .case.settle.in .route li::after { transform: none; }
+    :global(html.js) .case.settle.in .route :is(.stop-t, .stop-no) { opacity: 1; }
+    @media (min-width: 1024px) {
+      :global(html.js) .case.settle .route li::after { transform: scaleX(0); }
+      :global(html.js) .case.settle.in .route li::after { transform: none; }
+    }
+    /* The stamp is pressed once the route has arrived. */
+    :global(html.js) .case.settle .stamp-slot { opacity: 0; transform: scale(1.5) rotate(4deg); }
+    :global(html.js) .case.settle.in .stamp-slot { animation: press 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) forwards; animation-delay: calc(0.5s + 0.16s * var(--n, 5)); }
+    @keyframes press { 0% { opacity: 0; transform: scale(1.5) rotate(4deg); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  }
+
+  /* ---------- The viewer: the screen, enlarged on dark ink ---------- */
+  .viewer {
+    width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--ink); color: var(--studio-2);
+  }
+  .viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .viewer::backdrop { background: var(--ink); }
+  .v-bar { display: flex; align-items: center; gap: 12px 24px; padding: 12px var(--gutter); border-bottom: 1px solid rgb(236 237 240 / 0.14); }
+  .v-cap { flex: 1; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font: 400 var(--step-1)/1.1 var(--f-display); }
+  .v-count { font: 500 var(--step--2)/1 var(--f-mono); letter-spacing: 0.06em; color: var(--line-2); font-variant-numeric: tabular-nums; }
+  .viewer :focus-visible { outline-color: var(--studio-2); }
+  .v-stage { display: grid; place-items: center; min-height: 0; overflow: hidden; padding: clamp(12px, 2.4vw, 32px); cursor: zoom-out; }
+  /* Sized against the viewport, not the grid row: a replaced element keeps its shape under two max sizes. */
+  .v-stage img { max-width: 100%; max-height: calc(100dvh - 190px); width: auto; height: auto; border-radius: var(--radius-xs); background: #272932; cursor: default; }
+  .v-nav { display: flex; justify-content: center; gap: 12px; padding: 0 var(--gutter) max(16px, env(safe-area-inset-bottom)); }
+  @media (max-width: 600px) { .v-open { display: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .viewer[open] { animation: v-in var(--t-med) var(--ease); }
+    @keyframes v-in { from { opacity: 0; } }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fr img, .arrow { transition: none; }
+    .print img, .fr img, .arrow { transition: none; }
   }
 </style>

@@ -2,6 +2,7 @@
 import BlogLayout from '../../layouts/BlogLayout.astro';
 import { getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
+import { person } from '../../components/studio/content';
 
 // Generate a static page for every blog post at build time
 export async function getStaticPaths() {
@@ -20,10 +21,12 @@ const { post, newer, older } = Astro.props;
 const linkTo = (p: (typeof newer)) => (p ? `/blog/${p.data.slug || p.id}` : null);
 const { Content } = await render(post);
 
-const formattedDate = post.data.date.toLocaleDateString('en-US', {
+// UTC, like the index, so a post dated at midnight never prints the day before.
+const formattedDate = post.data.date.toLocaleDateString('en-GB', {
   year: 'numeric',
-  month: 'long',
+  month: 'short',
   day: 'numeric',
+  timeZone: 'UTC',
 });
 
 const slug = post.data.slug || post.id;
@@ -51,81 +54,71 @@ const wordCount = post.body
     wordCount,
   }}
 >
-  <article class="[ blog-post-page ] [ wrapper ]">
-    <a href="/blog" class="back-link">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      Back to articles
-    </a>
+  <article class="wrap post">
+    <p class="p-back-row">
+      <a href="/blog" class="p-back"><i aria-hidden="true">←</i>All articles</a>
+    </p>
 
-    <header class="post-header">
-      <div class="post-meta-top">
+    <header class="p-head">
+      <p class="p-meta">
         <time datetime={post.data.date.toISOString()}>{formattedDate}</time>
-        <span class="dot-separator">•</span>
+        <span aria-hidden="true">·</span>
         <span>{post.data.readTime}</span>
-      </div>
-
-      <h1 class="post-title-main">{post.data.title}</h1>
-
-      <div class="post-tags">
-        {post.data.tags.map((tag) => (
-          <span class="post-tag-chip">#{tag}</span>
-        ))}
-      </div>
+      </p>
+      <h1 class="p-title">{post.data.title}</h1>
+      <ul class="p-tags" role="list" aria-label="Topics">
+        {post.data.tags.map((tag) => <li class="tag">{tag}</li>)}
+      </ul>
     </header>
 
     {post.data.cover && (
-      <figure class="post-cover">
+      <figure class="p-cover">
         <Image
           src={post.data.cover}
           alt={post.data.coverAlt ?? ''}
           widths={[640, 960, 1536]}
-          sizes="(max-width: 800px) 100vw, 760px"
+          sizes="(max-width: 1000px) 100vw, 960px"
           loading="eager"
           fetchpriority="high"
         />
       </figure>
     )}
 
-    <div class="post-content-wrapper markdown-content">
+    <div class="prose">
       <Content />
     </div>
 
     {/* A reader who finishes a post used to hit nothing at all — no next post, no
         author, no way to get in touch. This is the only place the blog can turn a
         reader into a conversation, so it says who wrote it and offers both. */}
-    <footer class="post-end">
+    <footer class="p-end">
       {(newer || older) && (
-        <nav class="post-nav" aria-label="More articles">
+        <nav class="p-nav" aria-label="More articles">
           {older && (
-            <a class="post-nav-link" href={linkTo(older)} rel="prev">
-              <span class="post-nav-dir">← Older</span>
-              <span class="post-nav-title">{older.data.title}</span>
+            <a href={linkTo(older)} rel="prev">
+              <span class="dir"><span aria-hidden="true">← </span>Older</span>
+              <span class="t">{older.data.title}</span>
             </a>
           )}
           {newer && (
-            <a class="post-nav-link post-nav-link--next" href={linkTo(newer)} rel="next">
-              <span class="post-nav-dir">Newer →</span>
-              <span class="post-nav-title">{newer.data.title}</span>
+            <a class="next" href={linkTo(newer)} rel="next">
+              <span class="dir">Newer<span aria-hidden="true"> →</span></span>
+              <span class="t">{newer.data.title}</span>
             </a>
           )}
         </nav>
       )}
 
-      <div class="post-author">
-        <span class="post-author-mark" aria-hidden="true">S</span>
-        <div class="post-author-text">
-          <p class="post-author-name">Sharfuzzaman</p>
-          <p class="post-author-role">
-            WordPress developer who builds products for the web and ships them, in Dhaka (GMT+6).
-            <strong>Open to roles and projects.</strong>
-          </p>
-        </div>
-        <div class="post-author-cta">
-          <a class="post-cta post-cta--solid" href="/#contact">Get in touch</a>
-          <a class="post-cta" href="/Sharfuzzaman-Resume.pdf" target="_blank" rel="noopener">Résumé</a>
+      <div class="p-author">
+        <p class="label">Written by</p>
+        <p class="name">{person.name}</p>
+        <p class="role">
+          WordPress developer who builds products for the web and ships them, in {person.city} ({person.tz}).
+          <strong>{person.status}.</strong>
+        </p>
+        <div class="ctas">
+          <a class="btn primary" href="/#contact">Get in touch</a>
+          <a class="btn" href={person.resume}>Résumé<span class="sr-only"> (PDF)</span></a>
         </div>
       </div>
     </footer>

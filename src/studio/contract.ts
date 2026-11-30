@@ -23,9 +23,11 @@
  * at every width; text never needs to know where the sculpture is.
  *
  * CAMERA
- * The shot nearest the viewport centre is the TARGET, the previous one the
- * SOURCE; between them the camera dollies along x and eases its lens shift,
- * driven by scroll progress, with a gentle settle when scrolling stops. Each
+ * The camera holds one frame at a time, glued to it as the page scrolls, and
+ * cuts to the next once the reader's place passes the middle between them
+ * (gpu/mount.ts, 2026-11-30: the old sideways dolly left the arriving frame
+ * empty, then swept its piece in from the edge and let it lag). The held frame
+ * carries [data-live]; every other frame shows its poster. Each
  * shot may also define its own camera yaw/pitch/distance and a slow idle
  * turntable. The cursor nudges the key light and the camera a little.
  *
@@ -46,8 +48,8 @@ export const SHOT_IDS = [
   'case-wpdeveloper',
   'craft',               // four smaller builds
   'expertise',           // six methods
-  'lab',                 // the notebook: experiments
   'experience',          // three roles
+  'lab',                 // the notebook: experiments
   'process',             // four steps, a gate
   'contact',             // a light that answers
 ] as const;

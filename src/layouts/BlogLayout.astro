@@ -1,22 +1,21 @@
 ---
 /**
- * BlogLayout — the Night Harbour shell for /blog and /404.
- * Shares the homepage tokens, fonts, nav and footer so the whole site is the
- * harbour at night. Keeps ClientRouter view transitions and the analytics tags.
+ * BlogLayout: the reading room, the shell for /blog, each post and the 404.
+ * It is the same studio as the home page (studio.css tokens, the three faces,
+ * the studio Nav and Footer) without the GPU stage: a quiet pale room for
+ * reading, with code set on dark ink like the departures board. Pages move
+ * between each other with the browser's own cross document view transition
+ * (declared in studio.css), so there is no client router to keep in step
+ * with the Nav's script. Head metadata and structured data are unchanged.
  */
 import type { ImageMetadata } from 'astro';
-import { Font } from 'astro:assets';
-import { ClientRouter } from 'astro:transitions';
 import Analytics from '../components/Analytics.astro';
 import Clarity from '../components/Clarity.astro';
-import Nav from '../components/harbour/Nav.astro';
-import Footer from '../components/harbour/Footer.astro';
-import Sprite from '../components/harbour/Sprite.astro';
-import '../styles/sky-tokens.css';
-import '../styles/sky-base.css';
-import '../styles/sky-composition.css';
-import '../styles/sky-utilities.css';
-import '../styles/sky-blog.css';
+import Nav from '../components/studio/Nav.astro';
+import Footer from '../components/studio/Footer.astro';
+import '../styles/studio.css';
+import '../styles/ui.css';
+import '../styles/studio-reading.css';
 
 interface Props {
   title?: string;
@@ -69,7 +68,7 @@ const markdownURL = markdownPath ? new URL(markdownPath, site).href : null;
 // malformed value if the frontmatter ever stops leading with a number.
 const readMinutes = article?.readTime.match(/\d+/)?.[0];
 
-// BlogPosting, linked by @id to the Person and WebSite that SkyLayout defines
+// BlogPosting, linked by @id to the Person the home layout defines
 // on the homepage, so the graph resolves to one author entity across the site
 // rather than a separate anonymous author per post.
 const articleLd = article && {
@@ -104,7 +103,8 @@ const articleLd = article && {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#03060b" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <meta name="theme-color" content="#dfe0e4" />
     <meta name="description" content={description} />
     <meta name="author" content="Sharfuzzaman" />
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
@@ -130,7 +130,7 @@ const articleLd = article && {
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <!-- Agent discovery — see the matching block in SkyLayout. -->
+    <!-- Agent discovery: a markdown twin for posts, the API catalog and llms.txt. -->
     {markdownURL && <link rel="alternate" type="text/markdown" href={markdownURL} />}
     <link rel="api-catalog" href="/.well-known/api-catalog" />
     <link rel="describedby" type="text/plain" href="/llms.txt" />
@@ -139,22 +139,25 @@ const articleLd = article && {
     <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
     <link rel="dns-prefetch" href="https://www.clarity.ms" />
 
-    <Font cssVariable="--font-inter" preload />
-    <Font cssVariable="--font-jost" preload />
-    <ClientRouter />
+    <link rel="preload" href="/studio/fonts/instrument-serif-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/studio/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/studio/fonts/instrument-sans-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/studio/fonts/geist-mono-var-latin.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- Both tags now load themselves on requestIdleCallback (see src/scripts/ga.ts
          and clarity.ts), so neither competes with the CSS or the fonts. -->
     <Analytics />
     <Clarity />
   </head>
-  <body class="sky">
-    <a href="#main-content" class="skip-link">Skip to main content</a>
-    <Sprite />
-    <Nav />
-    <main id="main-content" class="blog-main">
+  <body class="studio reading" id="top" style="--neon: var(--neon-violet)">
+    <a class="skip" href="#content">Skip to content</a>
+    <Nav home={false} />
+    <main id="content">
       <slot />
     </main>
-    <Footer />
+    <Footer home={false} />
+    <script>
+      import '../scripts/settle';
+    </script>
   </body>
 </html>

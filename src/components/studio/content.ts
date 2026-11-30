@@ -179,7 +179,7 @@ export const steps = [
 /** Netlify form: the form name and field names must not change. */
 export const form = {
   name: 'contact',
-  reasons: ['Full time remote role', 'Contract or part time role', 'A project (WordPress, WooCommerce, plugin)', 'Collaboration', 'Recruiter enquiry', 'Something else'],
+  reasons: ['Full time remote role', 'Contract or part time role', 'A project (WordPress, WooCommerce, plugin)', 'Something else'],
 };
 
 export const issue = { label: 'November 2026', place: 'Dhaka' };

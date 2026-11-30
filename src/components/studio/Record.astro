@@ -1,58 +1,124 @@
 ---
 /**
- * 06 #experience "Record" (pink). Three roles, newest first, beside the
- * 'experience' frame (three stacked slabs, newest on top), which stays in
- * view on desktop. Ends with the résumé.
+ * 06 #experience, "Record" (pink): three roles, read the way the slabs are stacked.
+ *
+ * The 'experience' sculpture is three slabs stacked like books, newest on top, each as thick as
+ * the months spent in that role (src/studio/sculptures/experience.ts): cobalt for the current
+ * role, off white glaze for the one before, terracotta for the first. The section now says so:
+ *
+ *   Tenure   a time line from January 2021 to today, one bar per role in its slab's colour, each
+ *            as long as the role lasted, newest on top. Dates are parsed from content.ts `when`;
+ *            "present" is the issue month (content.ts `issue`). Months follow the sculpture's
+ *            count (a past role counts both its first and last month; the current role runs to
+ *            the issue month), so the bars and the slabs agree.
+ *   Roles    beside the slabs, each marked with its slab's swatch. The dates move into the role's
+ *            head, so the text gets the column. The figures in the points (10,000+, 40+, 500+) are
+ *            set in display numerals; the words are unchanged.
+ *
+ * Ends with the résumé. Motion: the bars grow from their start month on arrival, newest first.
  */
-import { roles, person } from './content';
-import { SHOT_IDS } from '../../studio/contract';
+import { roles, person, issue } from './content';
 import Stamp from './Stamp.astro';
-const shotNo = SHOT_IDS.indexOf('experience') + 1;
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** "Nov 2022" or "November 2026" or "Jan" (year from `fallbackYear`) → months since year 0. */
+const toMonth = (s: string, fallbackYear?: number) => {
+  const m = s.trim().match(/^([A-Za-z]+)\.?\s*(\d{4})?$/);
+  if (!m) return null;
+  const mi = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase());
+  const y = m[2] ? Number(m[2]) : fallbackYear;
+  return mi < 0 || !y ? null : y * 12 + mi;
+};
+const now = toMonth(issue.label);
+/** Slab colour per role, top of the stack first (the sculpture's order). */
+const SLAB = ['var(--cobalt)', '#f3f1ea', 'var(--clay)'];
+const SLAB_NAME = ['cobalt', 'glaze', 'clay'];
+
+const spans = roles.map((r, i) => {
+  const [a, b] = r.when.split('–').map((x) => x.trim());
+  const present = /present/i.test(b ?? '');
+  const endYear = b && !present ? Number((b.match(/\d{4}/) ?? [])[0]) : undefined;
+  const end = present ? now : toMonth(b ?? '', endYear);
+  const start = toMonth(a, endYear);
+  const months = start != null && end != null ? end - start + (present ? 0 : 1) : null;
+  const len = months == null ? '' : months >= 12 ? `${Math.floor(months / 12)} yr${months >= 24 ? 's' : ''}${months % 12 ? ` ${months % 12} mo` : ''}` : `${months} mo`;
+  return { ...r, i, start, end, months, len, present, color: SLAB[i] ?? 'var(--ink-3)', slab: SLAB_NAME[i] ?? '' };
+});
+const known = spans.filter((s) => s.start != null && s.end != null);
+const axisStart = Math.min(...known.map((s) => Math.floor(s.start! / 12) * 12));
+const axisEnd = Math.max(...known.map((s) => (Math.floor(s.end! / 12) + 1) * 12));
+const total = axisEnd - axisStart;
+const years = Array.from({ length: total / 12 }, (_, k) => axisStart / 12 + k);
+const pct = (m: number) => +(((m - axisStart) / total) * 100).toFixed(3);
+
+/** The points' figures (10,000+, 40+, 500+), set as display numerals; the text is unchanged. */
+const figures = (t: string) => t.split(/(\b\d{1,3}(?:,\d{3})+\+?|\b\d+\+)/g);
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
 ---
 <section id="experience" class="room record" style="--neon: var(--neon-pink)" aria-labelledby="experience-title">
   <div class="wrap">
     <header class="room-head settle">
-      <span class="no">06</span>
+      <span class="no">05</span>
       <h2 id="experience-title"><em>Record</em></h2>
       <span class="note">{words[roles.length] ?? roles.length} roles · {person.city}</span>
-      <p class="lede">Read from the top down, newest first, the way the slabs are stacked.</p>
+      <p class="lede">Three roles, newest first: what I did in each, and for how long.</p>
     </header>
+
+    {known.length === spans.length && (
+      <figure class="tenure settle">
+        <figcaption class="label">Tenure, {years[0]} to now</figcaption>
+        <div class="t-chart" aria-hidden="true">
+          <div class="t-years">
+            {years.map((y) => <span style={`left: ${pct(y * 12)}%`}>{y}</span>)}
+          </div>
+          {spans.map((s) => (
+            <div class:list={['t-row', { current: s.present }]} style={`--k: ${s.i}`}>
+              <span class="t-bar" style={`left: ${pct(s.start!)}%; width: ${pct(s.end! + (s.present ? 0 : 1)) - pct(s.start!)}%; --c: ${s.color}`} data-slab={s.slab}></span>
+              <span class="t-label" style={`left: ${pct(s.end! + (s.present ? 0 : 1))}%; --end: ${pct(s.end! + (s.present ? 0 : 1))}%`}>
+                <b>{s.co}</b> {s.len}{s.present && <span class="t-now">now</span>}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p class="sr-only">{spans.map((s) => `${s.co}: ${s.when}, ${s.len}.`).join(' ')}</p>
+      </figure>
+    )}
 
     <div class="rec-grid">
       <div class="rec-stage">
         <div class="frame" data-shot="experience" style="aspect-ratio: 3 / 4">
           <img class="frame-poster" src="/studio/posters/experience.avif" alt="" loading="lazy" decoding="async" width="900" height="1200" />
-          <span class="frame-caption" aria-hidden="true">No. {shotNo}, three slabs, newest on top</span>
         </div>
       </div>
 
       <div class="rec-body">
         <ol class="roles" role="list">
-          {roles.map((r) => (
+          {spans.map((r) => (
             <li class={`role settle${r.now ? ' is-now' : ''}`}>
-              <div class="role-when">
+              <p class="role-when">
+                <span class="swatch" style={`--c: ${r.color}`} title={`The ${r.slab} slab`} aria-hidden="true"></span>
                 <span class="when">{r.when}</span>
+                {r.len && <span class="len">{r.len}</span>}
                 {r.now && <Stamp text="Now" ink="clay" tilt={-3} class="now-stamp" />}
-              </div>
-              <div class="role-main">
-                <h3 class="role-title">{r.role}<span class="sr-only">, {r.co}</span></h3>
-                <p class="role-co"><em>{r.co}</em><span class="sep" aria-hidden="true">·</span>{r.city}</p>
-                <p class="role-desc">{r.desc}</p>
-                {r.points && (
-                  <ul class="points" role="list">
-                    {r.points.map((pt) => <li>{pt}</li>)}
-                  </ul>
-                )}
-              </div>
+              </p>
+              <h3 class="role-title">{r.role}<span class="sr-only">, {r.co}</span></h3>
+              <p class="role-co"><em>{r.co}</em><span class="sep" aria-hidden="true">·</span>{r.city}</p>
+              <p class="role-desc">{r.desc}</p>
+              {r.points && (
+                <ul class="points" role="list">
+                  {r.points.map((pt) => <li>{figures(pt).map((part, k) => (k % 2 ? <b class="fig">{part}</b> : part))}</li>)}
+                </ul>
+              )}
             </li>
           ))}
         </ol>
 
         <div class="rec-end settle">
-          <a class="btn primary" href={person.resume}>
+          <a class={buttonVariants({ size: 'lg' })} data-slot="button" href={person.resume}>
             Read the résumé
-            <span class="btn-meta" aria-hidden="true">PDF</span><span class="sr-only">(PDF)</span>
+            <span class={badgeVariants({ variant: 'secondary' })} data-slot="badge" aria-hidden="true">PDF</span><span class="sr-only">(PDF)</span>
           </a>
         </div>
       </div>
@@ -61,31 +127,57 @@ const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 </section>
 
 <style>
-  .rec-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(48px, 7vw, 120px);
-    align-items: start;
+  /* ---------- Tenure ---------- */
+  .tenure { margin: 0 0 clamp(64px, 8vw, 112px); }
+  .tenure .label { display: block; margin-bottom: 18px; }
+  .t-chart { position: relative; padding: 0 0 34px; border-bottom: 1px solid var(--ink); }
+  .t-years { position: absolute; inset: 0 0 0 0; pointer-events: none; }
+  .t-years span {
+    position: absolute; top: 0; bottom: 0; padding: 0 0 0 6px; border-left: 1px solid var(--line);
+    display: flex; align-items: flex-end; font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); font-variant-numeric: tabular-nums;
   }
+  .t-years span { padding-bottom: 8px; }
+  .t-row { position: relative; height: 44px; }
+  .t-row + .t-row { margin-top: 6px; }
+  .t-bar {
+    position: absolute; top: 8px; bottom: 8px; border-radius: var(--radius-xs); background: var(--c);
+    box-shadow: inset 0 0 0 1px rgb(20 21 27 / 0.12), 0 6px 14px -8px rgb(20 21 27 / 0.45);
+    transform-origin: left center;
+  }
+  .t-label {
+    position: absolute; top: 50%; transform: translateY(-50%); padding-left: 12px; white-space: nowrap;
+    font: 500 var(--step--1)/1 var(--f-sans); color: var(--ink-2);
+  }
+  .t-label b { font: italic 400 var(--step-1)/1 var(--f-display); color: var(--ink); margin-right: 6px; }
+  .t-now { margin-left: 8px; font: 600 0.62rem/1 var(--f-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--clay); }
+  /* The current role runs to the right edge: its label sits inside the bar, on the cobalt. */
+  .t-row.current .t-label { left: auto !important; right: calc(100% - var(--end) + 12px); padding-left: 0; color: rgb(255 255 255 / 0.82); }
+  .t-row.current .t-label b { color: #fff; }
+  .t-row.current .t-now { color: #fff; opacity: 0.9; }
+  @media (max-width: 640px) {
+    .t-label { font-size: 0.72rem; }
+    .t-label b { font-size: var(--step-0); }
+    .t-years span:nth-child(even) { color: transparent; }
+  }
+
+  /* ---------- Slabs and roles ---------- */
+  .rec-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(48px, 7vw, 120px); align-items: start; }
   /* The slabs stay in view while the record scrolls past them. */
   .rec-stage { position: sticky; top: calc(var(--nav-h) + 5vh); padding-bottom: 40px; }
   .rec-stage .frame { width: min(100%, calc((100svh - var(--nav-h) - 16vh) * 0.75)); margin-inline: auto; }
 
   .roles { list-style: none; margin: 0; padding: 0; }
-  .role {
-    display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 12px clamp(20px, 3vw, 40px);
-    padding-block: clamp(32px, 4vw, 52px);
-    border-top: 1px solid var(--line);
-  }
+  .role { padding-block: clamp(32px, 4vw, 52px); border-top: 1px solid var(--line); }
   .role:first-child { padding-top: 0; border-top: 0; }
-  .role-when { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 0.55em; }
+  .role-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }
+  .swatch { flex: none; width: 22px; height: 12px; border-radius: 2px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(20 21 27 / 0.18); }
   .when { font: 600 var(--step--1)/1.3 var(--f-sans); letter-spacing: 0.04em; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  /* The current role is stamped NOW (Stamp.astro) where the tag used to sit. */
-  .role-when :global(.now-stamp) { --stamp-size: 0.7rem; margin-left: 2px; }
+  .len { font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); }
+  .role-when :global(.now-stamp) { --stamp-size: 0.7rem; }
 
   /* One step under the room's h2 (step 3): the current role a little larger than the past ones. */
   .role-title { margin: 0; font: 400 var(--step-2)/1.02 var(--f-display); letter-spacing: -0.02em; text-wrap: balance; }
-  .role.is-now .role-title { font-size: calc(var(--step-2) * 1.18); line-height: 0.98; }
+  .role.is-now .role-title { font-size: calc(var(--step-2) * 1.25); line-height: 0.98; }
   .role-co { margin: 10px 0 0; font-size: var(--step-1); color: var(--ink-2); }
   .role-co em { font: italic 400 1.12em/1 var(--f-display); color: var(--ink); }
   .sep { margin-inline: 0.5em; color: var(--ink-3); }
@@ -93,25 +185,25 @@ const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
   .points { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; max-width: 62ch; }
   .points li { position: relative; padding-left: 26px; color: var(--ink); text-wrap: pretty; }
-  .points li::before {
-    content: ''; position: absolute; left: 0; top: 0.78em;
-    width: 12px; height: 2px; background: var(--clay);
-  }
+  .points li::before { content: ''; position: absolute; left: 0; top: 0.78em; width: 12px; height: 2px; background: var(--clay); }
+  .fig { font: 400 1.32em/1 var(--f-display); letter-spacing: -0.01em; }
 
   .rec-end {
-    margin-top: clamp(40px, 5vw, 64px); padding-top: clamp(28px, 3vw, 40px);
-    border-top: 1px solid var(--ink);
+    margin-top: clamp(40px, 5vw, 64px); padding-top: clamp(28px, 3vw, 40px); border-top: 1px solid var(--ink);
     display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px;
   }
-  .btn-meta { font: 600 0.68rem/1 var(--f-sans); letter-spacing: 0.1em; padding: 4px 7px; border: 1px solid currentColor; border-radius: 4px; opacity: 0.75; }
 
   @media (max-width: 900px) {
     .rec-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     .rec-stage { position: static; }
-    .rec-stage .frame { width: min(100%, 360px); }
+    .rec-stage .frame { width: min(100%, 320px); }
   }
-  @media (max-width: 560px) {
-    .role { grid-template-columns: minmax(0, 1fr); }
-    .role-when { flex-direction: row; align-items: center; padding-top: 0; }
+
+  /* ---------- Arrival: the bars grow from their first month, newest first ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .tenure.settle .t-bar { transform: scaleX(0); transition: transform 1s var(--ease); transition-delay: calc(0.2s + 0.15s * var(--k)); }
+    :global(html.js) .tenure.settle.in .t-bar { transform: none; }
+    :global(html.js) .tenure.settle .t-label { opacity: 0; transition: opacity 0.6s var(--ease); transition-delay: calc(0.8s + 0.15s * var(--k)); }
+    :global(html.js) .tenure.settle.in .t-label { opacity: 1; }
   }
 </style>

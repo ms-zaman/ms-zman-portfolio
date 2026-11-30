@@ -16,12 +16,19 @@
  */
 import { person } from './content';
 
+/** `home` is false on the reading room pages (blog, post, 404): room links then lead back to the
+ *  home page's anchors, the brand goes home, and Blog is marked as the current page. */
+interface Props { home?: boolean }
+const { home = true } = Astro.props;
+const at = (hash: string) => (home ? hash : '/' + hash);
+const onBlog = Astro.url.pathname.startsWith('/blog');
+
 const links = [
   { href: '#work', label: 'Work' },
   { href: '#shipped', label: 'Shipped' },
   { href: '#expertise', label: 'Expertise' },
-  { href: '#lab', label: 'Notebook' },
   { href: '#experience', label: 'Record' },
+  { href: '#lab', label: 'Notebook' },
   { href: '#contact', label: 'Contact' },
 ];
 const rooms = [
@@ -29,20 +36,21 @@ const rooms = [
   { no: '02', href: '#shipped', label: 'Shipped' },
   { no: '03', href: '#craft', label: 'Also built' },
   { no: '04', href: '#expertise', label: 'Expertise' },
-  { no: '05', href: '#lab', label: 'Notebook' },
-  { no: '06', href: '#experience', label: 'Record' },
+  { no: '05', href: '#experience', label: 'Record' },
+  { no: '06', href: '#lab', label: 'Notebook' },
   { no: '07', href: '#process', label: 'How I ship' },
   { no: '08', href: '#contact', label: 'Get in touch' },
 ];
+import { buttonVariants } from '@/components/ui/button';
 ---
 <header class="nav" data-nav>
   <div class="bar">
-    <a class="brand" href="#top">{person.name}</a>
+    <a class="brand" href={home ? '#top' : '/'}>{person.name}</a>
 
     <nav class="links" aria-label="Sections">
       <ul role="list">
-        {links.map((l) => <li><a href={l.href} data-spy={l.href.slice(1)}>{l.label}</a></li>)}
-        <li><a href="/blog">Blog</a></li>
+        {links.map((l) => <li><a href={at(l.href)} data-spy={l.href.slice(1)}>{l.label}</a></li>)}
+        <li><a href="/blog" aria-current={onBlog ? 'page' : undefined}>Blog</a></li>
       </ul>
     </nav>
 
@@ -51,7 +59,7 @@ const rooms = [
       <span class="motion-label">Pause motion</span>
     </button>
     <div class="end">
-      <a class="btn cta" href="#contact">Get in touch</a>
+      <a class:list={[buttonVariants({ size: 'sm' }), 'cta']} data-slot="button" href={at('#contact')}>Get in touch</a>
       <button class="menu" type="button" aria-expanded="false" aria-controls="studio-sheet" data-menu>
         <span class="menu-word" data-menu-word>Menu</span>
         <span class="bars" aria-hidden="true"><i></i><i></i></span>
@@ -64,12 +72,12 @@ const rooms = [
       <ol role="list" class="rooms">
         {rooms.map((r, i) => (
           <li style={`--i: ${i}`}>
-            <a href={r.href}><span class="no">{r.no}</span><span class="name">{r.label}</span></a>
+            <a href={at(r.href)}><span class="no">{r.no}</span><span class="name">{r.label}</span></a>
           </li>
         ))}
       </ol>
       <div class="sheet-foot">
-        <a class="link" href="/blog">Blog</a>
+        <a class="link" href="/blog" aria-current={onBlog ? 'page' : undefined}>Blog</a>
         <a class="link" href={person.resume}>Résumé (PDF)</a>
         <button class="motion" type="button" aria-pressed="false" data-stage-toggle>
           <span class="glyph" aria-hidden="true"><i></i><i></i></span>
@@ -148,7 +156,6 @@ const rooms = [
     .bar .motion-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .bar .motion { padding: 10px 6px; }
   }
-  .cta { min-height: 40px; padding: 0 18px; font-size: 0.84rem; }
 
   .menu {
     display: none; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px 0 8px; border: 0; background: none; cursor: pointer;
@@ -188,7 +195,9 @@ const rooms = [
   .sheet-foot .motion { font-size: 0.84rem; }
 
   @media (max-width: 959.98px) {
-    .links, .cta { display: none; }
+    .links { display: none; }
+    /* The way to contact stays in the bar on phones and tablets, a full thumb's height. */
+    .cta { min-height: 44px; padding-inline: 16px; font-size: 0.84rem; }
     .bar .motion { display: none !important; }
     .menu { display: inline-flex; }
   }
@@ -213,10 +222,11 @@ const rooms = [
        would slide under the bar (the hero's first line), so text never runs
        behind a transparent bar. */
     const setFrost = (on: boolean) => nav.classList.toggle('frosted', on);
-    const first = ['#top .kicker', '#top h1', '#top .wrap'].map((q) => document.querySelector<HTMLElement>(q)).find(Boolean);
+    const first = ['#top .facts', '#top h1', '#top .wrap'].map((q) => document.querySelector<HTMLElement>(q)).find(Boolean);
     let edge = 0;
     const measure = () => {
-      edge = first ? first.getBoundingClientRect().top + scrollY - nav.offsetHeight - 4 : innerHeight * 0.5;
+      // Off the home page there is no hero: frost as soon as the page moves at all.
+      edge = first ? first.getBoundingClientRect().top + scrollY - nav.offsetHeight - 4 : 8;
     };
     let queued = false;
     const onScroll = () => {

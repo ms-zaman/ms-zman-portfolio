@@ -1,15 +1,38 @@
 ---
 /**
- * 07 #process "How I ship" (neon cyan). A wide frame for the 'process'
- * sculpture (four arches, one per step), then the four steps as an ordered
- * list: four equal columns under the arches on desktop, a stacked line on
- * mobile. Every fact comes from content.ts.
+ * 07 #process, "How I ship" (neon cyan): four steps, in order, the last one a gate.
+ *
+ * The arches. The 'process' sculpture is four arches on a plinth that recedes at an angle
+ * (src/studio/sculptures/process.ts), so in the 3:1 frame they stand at 27, 43, 56 and 68% of
+ * its width (measured on the poster, which is rendered from the same shot). The step numbers
+ * stand exactly there, under their arches, each tied to it by a short rule; the fourth, the
+ * gate, is lit.
+ *
+ * The steps. Four columns on one line. The order is the point, so the line fills as the reader
+ * scrolls through the section and each step's node lights as the fill reaches it, the gate last
+ * (a CSS scroll driven animation; where that is not supported, or motion is reduced, the line is
+ * simply full). Where a case's route on this page shows a step happening in so many words, the
+ * step quotes that stop and links to the case: looked up in content.ts by the words, never typed.
  */
-import { steps } from './content';
-import { SHOT_IDS } from '../../studio/contract';
+import { steps, cases } from './content';
 
-const shotNo = SHOT_IDS.indexOf('process') + 1;
 const pad = (n: number) => String(n).padStart(2, '0');
+/** The arches' centres across the frame (desktop, 3:1), left to right. */
+const ARCH_AT = [27.1, 42.9, 56.2, 67.7];
+/** Which words in a route stop show which step happening (design); the stops come from content.ts. */
+const SHOWN: [number, RegExp][] = [
+  [2, /\breal path\b/i],
+  [3, /\bgate\b/i],
+];
+const seen = steps.map((_, i) => {
+  const re = SHOWN.find(([k]) => k === i)?.[1];
+  if (!re) return null;
+  for (const c of cases) {
+    const stop = c.route.find((s) => re.test(s));
+    if (stop) return { stop, name: c.name, href: '#case-' + c.slug };
+  }
+  return null;
+});
 ---
 <section id="process" class="room protocol" style="--neon: var(--neon-cyan)" aria-labelledby="process-title">
   <div class="wrap">
@@ -20,17 +43,27 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <p class="lede">The same steps, every time. <em>The order is the point.</em></p>
     </header>
 
-    <div class="frame" data-shot="process">
+    <div class="frame arches" data-shot="process">
       <img class="frame-poster" src="/studio/posters/process.avif" alt="" loading="lazy" decoding="async" width="1800" height="600" />
-      <span class="frame-caption" aria-hidden="true">No. {shotNo}, four arches, one per step, left to right</span>
+      <ol class="under" aria-hidden="true">
+        {steps.map((_, i) => (
+          <li class:list={{ gate: i === steps.length - 1 }} style={`left: ${ARCH_AT[i] ?? (i + 0.5) * 25}%`}><span class="tie"></span><span class="n">{pad(i + 1)}</span></li>
+        ))}
+      </ol>
     </div>
 
     <ol class="steps">
       {steps.map((s, i) => (
-        <li class="step settle" style={`transition-delay: ${i * 110}ms`}>
+        <li class:list={['step', 'settle', { gate: i === steps.length - 1 }]} style={`--k: ${i}`}>
           <span class="step-no" aria-hidden="true">{pad(i + 1)}</span>
           <h3 class="step-t"><span class="sr-only">Step {i + 1}: </span>{s.t}</h3>
           <p class="step-d">{s.d}</p>
+          {seen[i] && (
+            <p class="seen">
+              <span class="label">In the work</span>
+              <a href={seen[i]!.href}><q>{seen[i]!.stop}</q> <span class="who">{seen[i]!.name}<span aria-hidden="true"> ↘</span></span></a>
+            </p>
+          )}
         </li>
       ))}
     </ol>
@@ -38,79 +71,78 @@ const pad = (n: number) => String(n).padStart(2, '0');
 </section>
 
 <style>
-  .protocol .frame {
-    aspect-ratio: 3 / 1;
-    margin-bottom: clamp(88px, 9vw, 136px);
-  }
+  /* ---------- The arches, with each step's number under its arch ---------- */
+  /* Capped so the arches introduce the steps without taking a screen of their own. */
+  .arches { aspect-ratio: 3 / 1; max-width: 880px; margin: 0 auto clamp(96px, 9vw, 128px); }
+  .under { list-style: none; margin: 0; padding: 0; position: absolute; left: 0; right: 0; top: 100%; height: 64px; }
+  .under li { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .under .tie { width: 1px; height: 22px; background: var(--ink-3); }
+  .under .n { font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); }
+  .under .gate .tie { background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+  .under .gate .n { color: var(--ink); }
+  /* Phones: the camera pans the row (info.frame.pan), so fixed positions would lie: no numbers there. */
   @media (max-width: 760px) {
-    .protocol .frame { aspect-ratio: 4 / 3; }
+    .arches { aspect-ratio: 14 / 5; margin-bottom: 64px; }
+    .arches > .frame-poster { object-fit: cover; }
+    .under { display: none; }
   }
 
-  /* Four equal columns on one line: a path you walk left to right. */
+  /* ---------- The steps: one line, walked left to right ---------- */
   .steps {
-    list-style: none; margin: 0; padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: clamp(24px, 3vw, 48px);
+    --fill: 1;
+    position: relative; list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(24px, 3vw, 48px);
     border-top: 1px solid var(--line-2);
   }
-  .step {
-    position: relative;
-    padding-top: 30px;
+  /* The line filling, step by step (full when not animated). */
+  .steps::before {
+    content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--ink);
+    transform-origin: left center; transform: scaleX(var(--fill));
   }
-  /* A node on the line at the start of each step. */
+  .step { position: relative; padding-top: 30px; }
+  /* Each step's node on the line; it lights when the fill reaches it. */
   .step::before {
-    content: '';
-    position: absolute; left: 0; top: -5px;
-    width: 9px; height: 9px; border-radius: 50%;
-    background: var(--studio);
-    border: 1px solid var(--ink);
+    content: ''; position: absolute; left: 0; top: -5px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--ink); border: 1px solid var(--ink); z-index: 1;
   }
-  /* The last step is the gate: its node is lit. */
-  .step:last-child::before {
-    background: var(--neon);
-    border-color: var(--ink);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 30%, transparent);
-  }
-  .step-no {
-    display: block;
-    font: italic 400 var(--step-3)/0.9 var(--f-display);
-    letter-spacing: -0.02em;
-    color: var(--ink-3);
-    font-variant-numeric: lining-nums tabular-nums;
-  }
-  .step-t {
-    margin: 20px 0 0;
-    font: 400 var(--step-2)/1.02 var(--f-display);
-    letter-spacing: -0.015em;
-    text-wrap: balance;
-  }
-  .step-d {
-    margin: 14px 0 0;
-    max-width: 34ch;
-    color: var(--ink-2);
-    line-height: 1.55;
-    text-wrap: pretty;
-  }
+  .step.gate::before { background: var(--neon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 30%, transparent), 0 0 14px var(--neon); }
+  .step-no { display: block; font: italic 400 var(--step-3)/0.9 var(--f-display); letter-spacing: -0.02em; color: var(--ink-3); font-variant-numeric: lining-nums tabular-nums; }
+  .step.gate .step-no { color: var(--ink); }
+  .step-t { margin: 20px 0 0; font: 400 var(--step-2)/1.02 var(--f-display); letter-spacing: -0.015em; text-wrap: balance; }
+  .step-d { margin: 14px 0 0; max-width: 34ch; color: var(--ink-2); line-height: 1.55; text-wrap: pretty; }
+  .seen { margin: 20px 0 0; padding-top: 14px; border-top: 1px dotted var(--line-2); max-width: 34ch; }
+  .seen .label { display: block; margin-bottom: 8px; }
+  .seen a { color: var(--ink); text-decoration: none; }
+  .seen q { font: italic 400 var(--step-1)/1.25 var(--f-display); quotes: '“' '”'; }
+  .seen .who { display: inline-block; margin-left: 4px; font: 500 var(--step--1)/1 var(--f-sans); color: var(--ink-3); white-space: nowrap; transition: color var(--t-fast) var(--ease); }
+  .seen a:hover q, .seen a:focus-visible q { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .seen a:hover .who, .seen a:focus-visible .who { color: var(--ink); }
 
   @media (max-width: 1080px) {
     .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 56px; border-top: 0; }
+    .steps::before { display: none; }
     .step { border-top: 1px solid var(--line-2); }
   }
-
   /* Stacked: the line turns vertical and runs down the left edge. */
   @media (max-width: 640px) {
-    .steps {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 0;
-      border-top: 0;
-      border-left: 1px solid var(--line-2);
-      margin-left: 4px;
-    }
+    .steps { grid-template-columns: minmax(0, 1fr); row-gap: 0; border-left: 1px solid var(--line-2); margin-left: 4px; }
     .step { border-top: 0; padding: 0 0 44px 28px; }
     .step:last-child { padding-bottom: 0; }
     .step::before { left: -5px; top: 10px; }
     .step-no { font-size: var(--step-2); }
     .step-t { margin-top: 10px; }
+  }
+
+  /* ---------- The order, as the reader scrolls (desktop line only) ---------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (min-width: 1081px) {
+      .steps { view-timeline: --walk block; }
+      /* The fill crosses the line over cover 20% to 45%; a step's node starts at about a quarter of
+         the line per step, so it lights as the fill arrives at it. */
+      .steps::before { animation: walk linear both; animation-timeline: --walk; animation-range: cover 20% cover 45%; }
+      .step::before { animation: reach linear both; animation-timeline: --walk; animation-range: cover calc(20% + var(--k) * 6.4%) cover calc(22% + var(--k) * 6.4%); }
+      @keyframes walk { from { transform: scaleX(0.02); } to { transform: scaleX(1); } }
+      @keyframes reach { from { background: var(--studio); scale: 0.7; } to { scale: 1; } }
+    }
   }
 </style>

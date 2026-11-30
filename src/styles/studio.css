@@ -30,6 +30,11 @@
   font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%;
   font-display: optional; src: url('/studio/fonts/instrument-sans-normal-latin.woff2') format('woff2');
 }
+/* Geist Mono: the flap glyphs on the departures board and code in the reading room. */
+@font-face {
+  font-family: 'Geist Mono'; font-style: normal; font-weight: 100 900;
+  font-display: optional; src: url('/studio/fonts/geist-mono-var-latin.woff2') format('woff2');
+}
 
 :root {
   --studio: #dfe0e4;       /* page ground = the cyclorama's lit grey */
@@ -54,6 +59,10 @@
 
   --f-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --f-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Metadata: captions, film edge numbers, technical labels. One size, so small type is one voice. */
+  --step--2: 0.74rem;
 
   --step--1: clamp(0.82rem, 0.8rem + 0.1vw, 0.88rem);
   --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
@@ -64,8 +73,20 @@
 
   --gutter: clamp(16px, 4vw, 56px);
   --max: 1400px;
+  /* Corners: prints and flaps (xs), rows and fields (sm), paper (md), objects on the wall (lg), pills. */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
   --radius: 14px;
+  --radius-pill: 999px;
+  /* Two shadows only. Paper lies on the wall; an object hangs a little off it. */
+  --shadow-paper: 0 1px 0 rgb(20 21 27 / 0.05), 0 22px 44px -28px rgb(20 21 27 / 0.45);
+  --shadow-object: 0 1px 2px rgb(20 21 27 / 0.28), 0 18px 36px -22px rgb(20 21 27 / 0.5);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Durations: feedback under the pointer, a part changing state, a block arriving. */
+  --t-fast: 0.25s;
+  --t-med: 0.45s;
+  --t-slow: 0.9s;
   --nav-h: 64px;
 }
 
@@ -79,15 +100,15 @@ body.studio {
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip;
 }
 .studio img { max-width: 100%; height: auto; display: block; }
-.studio :where(a) { color: inherit; }
-.studio :focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; border-radius: 4px; }
+.studio :where(a:not([data-slot])) { color: inherit; }
+.studio :focus-visible:not([data-slot]) { outline: 2px solid var(--cobalt); outline-offset: 3px; border-radius: 4px; }
 .studio ::selection { background: var(--cobalt); color: #fff; }
 
 /* The one GPU canvas, fixed behind everything. */
 .stage {
   position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh;
   z-index: 0; pointer-events: none; display: block;
-  opacity: 0; transition: opacity 1.2s var(--ease);
+  opacity: 0; transition: opacity 0.6s var(--ease);
 }
 .studio[data-stage='live'] .stage { opacity: 1; }
 /* (The skip link is left out: it is fixed, above the nav, and must not take a line in the flow.) */
@@ -99,17 +120,17 @@ body.studio {
 
 /* ---------- Layout ---------- */
 .wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
-/* Rhythm: a full breath only before a new chapter (Methods, Record, Contact); related rooms
-   (Work, Shipped, Also built; Methods and Notebook; Record and How I ship) sit closer. */
-.room { --breath: clamp(96px, 12vw, 180px); padding-block: var(--breath); }
-#work, #shipped, #expertise, #experience { padding-bottom: calc(var(--breath) * 0.6); }
-#shipped, #craft, #lab, #process { padding-top: calc(var(--breath) * 0.6); }
+/* Rhythm: a full breath only before a new chapter (Expertise, Record, Notebook, Contact); related
+   rooms (Work, Shipped, Also built; Notebook and How I ship) sit closer. */
+.room { --breath: clamp(80px, 9vw, 132px); padding-block: var(--breath); }
+#work, #shipped, #expertise, #experience, #lab { padding-bottom: calc(var(--breath) * 0.6); }
+#shipped, #craft, #process { padding-top: calc(var(--breath) * 0.6); }
 .room-head { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0 clamp(12px, 2vw, 28px); margin-bottom: clamp(40px, 5vw, 72px); }
 /* Each room opens on a short ink rule at the left margin, so the space before it reads as a seam. */
 .room-head::before { content: ''; grid-column: 1 / -1; width: 40px; height: 1px; margin-bottom: clamp(18px, 2vw, 26px); background: var(--ink); }
 .room-head .no { font: 500 var(--step--1) var(--f-sans); color: var(--ink-3); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
-.room-head h2 { margin: 0; font: 400 var(--step-3)/0.95 var(--f-display); letter-spacing: -0.02em; }
-.room-head h2 em { font-style: italic; }
+.room-head :is(h1, h2) { margin: 0; font: 400 var(--step-3)/0.95 var(--f-display); letter-spacing: -0.02em; }
+.room-head :is(h1, h2) em { font-style: italic; }
 .room-head .note { font: 500 var(--step--1) var(--f-sans); color: var(--ink-3); text-align: right; letter-spacing: 0.04em; }
 .room-head .lede { grid-column: 2 / -1; margin: 18px 0 0; max-width: 54ch; color: var(--ink-2); font-size: var(--step-1); line-height: 1.45; text-wrap: pretty; }
 @media (max-width: 640px) {
@@ -122,14 +143,20 @@ body.studio {
    explicit aspect-ratio. Without the live stage, its poster shows. */
 .frame { position: relative; width: 100%; }
 .frame > .frame-poster {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.9s var(--ease);
+  /* Handover to the live studio: the canvas fades in UNDER the posters first, then the posters
+     fade out over an identical render, so the piece never dims through a half transparent mix. */
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.6s var(--ease) 0.6s;
   /* Feather the edges so a floor shadow that reaches the poster's border never draws a box. */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
   mask-composite: intersect;
 }
-.studio[data-stage='live'] .frame > .frame-poster { opacity: 0; }
+/* Live, the camera holds one frame at a time ([data-live], set by gpu/mount.ts). Every other frame
+   keeps its poster, which comes back at once when the camera cuts away, so no frame is ever an
+   empty wall; the held frame's poster fades over the identical live render. */
+.studio[data-stage='live'] .frame:not([data-live]) > .frame-poster { opacity: 1; transition: none; }
+.studio[data-stage='live'] .frame[data-live] > .frame-poster { opacity: 0; }
 .frame > .frame-caption { position: absolute; left: 0; bottom: -28px; font: 500 0.74rem/1 var(--f-sans); color: var(--ink-3); letter-spacing: 0.04em; }
 
 /* ---------- Type ---------- */
@@ -146,6 +173,16 @@ body.studio {
 .btn.primary:hover { background: var(--cobalt); border-color: var(--cobalt); }
 .link { color: var(--cobalt); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .link:hover { text-decoration-thickness: 2px; }
+
+/* A modal dialog (the contact sheet viewer) holds the page still behind it. */
+html:has(dialog[open]) { overflow: hidden; }
+
+/* Page to page: the browser cross fades documents (home, blog, post) where it can; elsewhere
+   the navigation is simply instant. No script, and nothing when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.32s; animation-timing-function: var(--ease); }
+}
 
 .js .settle { opacity: 0; transform: translateY(16px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
 .js .settle.in { opacity: 1; transform: none; }

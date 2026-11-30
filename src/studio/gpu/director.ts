@@ -17,7 +17,11 @@
  * for that share a short window around the moment the gap between them crosses the middle. Over
  * the progress the camera dollies along x from A's slot to B's, and the lens follows A's frame,
  * then B's; the sculptures leave and enter sideways. Summed over all pairs this is one number,
- * the reader's place in the studio, eased in mount.ts so it settles when scrolling stops.
+ * the reader's place in the studio.
+ *
+ * mount.ts no longer plays this transition (2026-11-30): it holds the shot nearest the reader's
+ * place and cuts at the middle, while the other frames show their posters. `progress` still
+ * decides where the middle is; `blend` is kept for a future transition that happens off screen.
  */
 import type { Placed, Vec3 } from './layout.ts';
 import { SPACING } from './schema.ts';

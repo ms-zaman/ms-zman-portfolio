@@ -1,91 +1,220 @@
 ---
 /**
- * Footer. A quiet colophon at the foot of the studio wall: the name, how the
- * page is made, the few links that matter, and the way back to the top.
- * The colophon says "rendered with typegpu-kit", which stays true in poster
- * mode too (the posters come from the same renderer).
+ * Footer, set as the back page of a photo book.
+ *
+ * 1. A ledge: the status (from content.ts) with a way to write, and the way
+ *    back to the top.
+ * 2. The list of plates: the eight numbered rooms as a ruled index (the same
+ *    rooms the nav sheet lists), then the elsewhere links.
+ * 3. The colophon with a specimen of each typeface, and the line about the
+ *    renderer, which stays true in poster mode (the posters come from the
+ *    same renderer).
+ * 4. The name as a wordmark across the full width, standing on a shelf rule
+ *    like the hero's plinth. Its letters rise as the footer comes into view
+ *    (scroll driven, desktop and motion allowed only). The wordmark is
+ *    decorative: the name is already in the brand link and the base line.
  */
-import { person } from './content';
+import { person, issue } from './content';
 
-const links = [
+/** `home` is false on the reading room pages, where there are no sculptures to speak of. */
+interface Props { home?: boolean }
+const { home = true } = Astro.props;
+const at = (hash: string) => (home ? hash : '/' + hash);
+
+const rooms = [
+  { no: '01', href: '#work', label: 'Selected work' },
+  { no: '02', href: '#shipped', label: 'Shipped' },
+  { no: '03', href: '#craft', label: 'Also built' },
+  { no: '04', href: '#expertise', label: 'Expertise' },
+  { no: '05', href: '#experience', label: 'Record' },
+  { no: '06', href: '#lab', label: 'Notebook' },
+  { no: '07', href: '#process', label: 'How I ship' },
+  { no: '08', href: '#contact', label: 'Get in touch' },
+];
+
+const elsewhere = [
   { label: 'Blog', href: '/blog' },
   { label: 'GitHub', href: person.github, external: true },
   { label: 'LinkedIn', href: person.linkedin, external: true },
   { label: 'Résumé', href: person.resume },
   { label: 'Email', href: `mailto:${person.email}` },
 ];
+
+const faces = [
+  { name: 'Instrument Serif', use: 'Display', cls: 'serif' },
+  { name: 'Instrument Sans', use: 'Text', cls: 'sans' },
+  { name: 'Geist Mono', use: 'Figures', cls: 'mono' },
+];
+
+const letters = [...person.name];
+import { cardClass } from '@/components/ui/card';
 ---
 <footer class="foot" style="--neon: var(--neon-pink)">
   <div class="wrap">
-    <div class="top">
-      <div class="who">
-        <p class="name display">{person.name}</p>
-        <p class="role">{person.role} · {person.city}</p>
-      </div>
+    <div class="ledge">
+      <p class="status"><span class="dot" aria-hidden="true"></span>{person.status}</p>
+      <a class="write" href={at('#contact')}>Write to me <span aria-hidden="true">→</span></a>
+      <a class="up" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
 
-      <p class="colophon">
-        <span class="label">Colophon</span>
-        Built with Astro and set in Instrument Serif, Instrument Sans and Geist Mono. Every sculpture on this page is rendered with typegpu-kit.
-      </p>
+    <div class="grid">
+      <nav class="plates" aria-labelledby="foot-plates">
+        <p class="label" id="foot-plates">List of plates</p>
+        <ol role="list">
+          {rooms.map((r) => (
+            <li><a href={at(r.href)}><span class="no">{r.no}</span><span class="t">{r.label}</span></a></li>
+          ))}
+        </ol>
+      </nav>
 
-      <nav class="links" aria-label="Footer">
+      <nav class="elsewhere" aria-labelledby="foot-elsewhere">
+        <p class="label" id="foot-elsewhere">Elsewhere</p>
         <ul role="list">
-          {links.map((l) => (
+          {elsewhere.map((l) => (
             <li>
               <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}>
-                {l.label}{l.external && <span class="sr-only"> (opens in a new tab)</span>}
+                <span class="t">{l.label}</span>{l.external && <span class="sr-only"> (opens in a new tab)</span>}
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
               </a>
             </li>
           ))}
         </ul>
       </nav>
+
+      <div class="colophon">
+        <p class="label">Colophon</p>
+        <ul class="faces" role="list">
+          {faces.map((f) => (
+            <li class:list={[cardClass, f.cls]} data-slot="card"><span class="aa" aria-hidden="true">Aa</span><span class="fn">{f.name}</span><span class="fu">{f.use}</span></li>
+          ))}
+        </ul>
+        <p class="made">Built with Astro. Every sculpture on {home ? 'this page' : 'the home page'} is rendered with typegpu-kit.</p>
+      </div>
     </div>
+
+    <p class="mark" aria-hidden="true"><span class="mark-in">{letters.map((c, i) => <span style={`--i:${i}`}>{c}</span>)}</span></p>
 
     <div class="base">
       <p>© 2026 {person.name}</p>
-      <a class="up" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      <p>{person.role} · {person.city}, {person.tz}</p>
+      <p>Issue of {issue.label}</p>
     </div>
   </div>
 </footer>
 
 <style>
-  .foot { padding: 0 0 clamp(28px, 4vw, 44px); }
-  .top {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px;
-    padding-top: clamp(36px, 5vw, 56px); border-top: 1px solid var(--line-2);
+  .foot { padding: 0 0 clamp(24px, 3vw, 36px); overflow: clip; }
+
+  /* ---------- Ledge ---------- */
+  .ledge {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px;
+    padding: 22px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line-2);
+    font: 500 var(--step--1)/1.4 var(--f-sans);
   }
-  .name { margin: 0; font-size: var(--step-2); line-height: 1; }
-  .role { margin: 10px 0 0; font: 500 var(--step--1)/1.4 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em; }
+  .status { display: inline-flex; align-items: center; gap: 10px; margin: 0 auto 0 0; color: var(--ink-2); }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--neon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 28%, transparent);
+    animation: breathe 2.8s var(--ease) infinite;
+  }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--neon) 10%, transparent); } }
 
-  .colophon { margin: 0; max-width: 40ch; font-size: var(--step--1); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
-  .colophon .label { display: block; margin-bottom: 10px; }
-
-  .links ul { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; padding: 0; list-style: none; }
-  .links a, .up {
-    font: 500 var(--step--1)/1.4 var(--f-sans); color: var(--ink); text-decoration: none;
+  a { color: var(--ink); text-decoration: none; }
+  .write, .up, .elsewhere a .t, .plates a .t {
     background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
     transition: background-size 0.4s var(--ease), color 0.25s var(--ease);
   }
-  .links a:hover, .up:hover { color: var(--cobalt); background-size: 100% 1px; }
-
-  .base {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 24px;
-    margin-top: clamp(40px, 6vw, 72px); padding-top: 18px; border-top: 1px solid var(--line);
-    font: 500 var(--step--1)/1.4 var(--f-sans); color: var(--ink-3); letter-spacing: 0.02em;
-  }
-  .base p { margin: 0; }
-  .up span { display: inline-block; transition: transform 0.4s var(--ease); }
+  .write:hover, .up:hover { color: var(--cobalt); background-size: 100% 1px; }
+  .write span, .up span { display: inline-block; transition: transform 0.4s var(--ease); }
+  .write:hover span { transform: translateX(3px); }
   .up:hover span { transform: translateY(-3px); }
 
-  @media (min-width: 900px) {
-    .top { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
-    .who { grid-column: 1 / 5; }
-    .colophon { grid-column: 5 / 9; }
-    .links { grid-column: 9 / -1; justify-self: end; }
-    .links ul { flex-direction: column; align-items: flex-end; gap: 8px; }
+  /* ---------- Grid ---------- */
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; padding-top: clamp(36px, 5vw, 56px); }
+  .grid .label { margin: 0 0 14px; }
+
+  .plates ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; margin: 0; padding: 0; list-style: none; }
+  .plates li { border-top: 1px solid var(--line); }
+  .plates a { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; }
+  .plates .no { font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .plates .t { font: 400 var(--step-1)/1.15 var(--f-display); letter-spacing: -0.005em; }
+  .plates a:hover { color: var(--cobalt); }
+  .plates a:hover .t { background-size: 100% 1px; }
+
+  .elsewhere ul { margin: 0; padding: 0; list-style: none; }
+  .elsewhere li { border-top: 1px solid var(--line); }
+  .elsewhere a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font: 500 var(--step-0)/1.3 var(--f-sans); }
+  .elsewhere svg { width: 12px; height: 12px; color: var(--ink-3); transition: transform 0.35s var(--ease), color 0.25s var(--ease); }
+  .elsewhere a:hover { color: var(--cobalt); }
+  .elsewhere a:hover .t { background-size: 100% 1px; }
+  .elsewhere a:hover svg { color: var(--cobalt); transform: translate(2px, -2px); }
+
+  .faces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .faces li {
+    display: grid; gap: 4px; padding: 12px 12px 10px; border-radius: var(--radius-md);
+  }
+  .aa { font-size: 2.2rem; line-height: 1; color: var(--ink); }
+  .serif .aa { font-family: var(--f-display); }
+  .sans .aa { font-family: var(--f-sans); font-weight: 500; letter-spacing: -0.02em; }
+  .mono .aa { font-family: var(--f-mono); font-size: 1.9rem; letter-spacing: -0.04em; }
+  .fn { margin-top: 8px; font: 600 0.7rem/1.25 var(--f-sans); color: var(--ink); }
+  .fu { font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); }
+  .made { margin: 16px 0 0; max-width: 40ch; font-size: var(--step--1); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+
+  /* ---------- Wordmark on a shelf ---------- */
+  .mark {
+    container-type: inline-size;
+    margin: clamp(56px, 8vw, 112px) 0 0;
+    color: var(--ink);
+    border-bottom: 1px solid var(--ink);
+    user-select: none;
+  }
+  /* Sized to the shelf: Instrument Serif at this tracking sets the name 4.44em wide, so 22.2cqi fills it. */
+  .mark-in {
+    display: block; white-space: nowrap; margin-bottom: -0.064em;
+    font: 400 22.2cqi/0.8 var(--f-display); letter-spacing: -0.045em;
+  }
+  .mark-in span { display: inline-block; }
+
+  @supports (animation-timeline: view()) {
+    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+      .mark { view-timeline: --mark block; }
+      .mark-in span {
+        animation: lift linear both;
+        animation-timeline: --mark;
+        animation-range: entry calc(10% + var(--i) * 3%) entry calc(70% + var(--i) * 2.5%);
+      }
+      @keyframes lift {
+        from { opacity: 0; transform: translateY(45%); }
+        to { opacity: 1; transform: none; }
+      }
+    }
+  }
+
+  /* ---------- Base ---------- */
+  .base {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
+    padding-top: 16px;
+    font: 500 var(--step--2)/1.4 var(--f-mono); color: var(--ink-3); letter-spacing: 0.02em;
+  }
+  .base p { margin: 0; }
+
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+    .plates { grid-column: 1 / -1; }
+    .plates ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  @media (min-width: 1024px) {
+    .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+    .plates { grid-column: 1 / 6; }
+    .plates ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .elsewhere { grid-column: 7 / 9; }
+    .colophon { grid-column: 9 / -1; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .links a, .up, .up span { transition: none; }
+    .dot { animation: none; }
+    .write, .up, .write span, .up span, .elsewhere svg, .elsewhere a .t, .plates a .t { transition: none; }
   }
 </style>

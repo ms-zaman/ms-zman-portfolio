@@ -9,15 +9,18 @@
  * drift from its flake; each links to its entry below. Without the live dish the frame's poster
  * shows. A "Currently" card closes the wall.
  *
+ * Reading and the dish answer each other: as an entry reaches the middle of the screen (or is
+ * pointed at, or focused), its label in the dish lights and its flake's ring glows; pointing at
+ * a label lights its entry. A legend over the list explains the state marks, with counts.
+ *
  * Label placement: the chip hangs above or below its flake on a hairline leader and is shifted
  * sideways by its own horizontal position (translateX(-px%)), so a chip near the right rim grows
  * leftward and can never leave the dish at any width. Crumbs sit beside their flake, pointing
  * inward near the rim.
  */
 import { lab, now } from './content';
-import { SHOT_IDS } from '../../studio/contract';
 import { DISH_RADIUS, entryId, foods } from '../../studio/dish/foods';
-const shotNo = SHOT_IDS.indexOf('lab') + 1;
+import Stamp from './Stamp.astro';
 const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 const letters = 'ABCDEFGHIJKL';
@@ -25,6 +28,9 @@ const isExternal = (href: string) => /^https?:\/\//.test(href);
 const linkText = (href: string) =>
   href.includes('github.com') ? 'Source on GitHub' : href.startsWith('/blog') ? 'Read on the blog' : 'Visit';
 const stateKey = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+/** The legend: each state once, in the order the honest scale runs, with how many entries hold it. */
+const STATE_ORDER = ['Open source', 'In progress', 'Prototype', 'Learning in public'];
+const states = STATE_ORDER.map((st) => ({ st, n: lab.filter((e) => e.state === st).length })).filter((x) => x.n > 0);
 
 /** Dish coordinates (unit rim) to a percentage of the square frame. */
 const pct = (v: number) => +((v * DISH_RADIUS * 0.5 + 0.5) * 100).toFixed(2);
@@ -33,11 +39,13 @@ const labels = foods.map((f) => {
   const py = pct(f.at[1]);
   return { ...f, style: `--px:${px}%;--py:${py}%;--shift:${-px}%` };
 });
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
 ---
 <section id="lab" class="room notebook" style="--neon: var(--neon-violet)" aria-labelledby="lab-title">
   <div class="wrap">
     <header class="room-head settle">
-      <span class="no">05</span>
+      <span class="no">06</span>
       <h2 id="lab-title">Note<em>book</em></h2>
       <span class="note">{words[lab.length] ?? lab.length} entries</span>
       <p class="lede">Side projects and experiments, each labelled for what it is: open source, in progress, a prototype, or learning in public.</p>
@@ -53,35 +61,40 @@ const labels = foods.map((f) => {
               {labels.map((l) => (
                 <li class:list={['food', l.size, l.dir]} style={l.style}>
                   <span class="mark" aria-hidden="true"></span>
-                  <a class="tag chip" href={l.href} data-state={stateKey(l.state)}>{l.name}</a>
+                  <a class:list={[badgeVariants({ variant: 'outline' }), 'state', 'chip']} data-slot="badge" href={l.href} data-state={stateKey(l.state)} data-for={l.id}>{l.name}</a>
                 </li>
               ))}
             </ul>
           </div>
-          <span class="frame-caption" aria-hidden="true">No. {shotNo}, the dish</span>
           <!-- One control: the Nav's "Pause motion" already stops the dish, so it has no pause of its own. -->
           <div class="dish-ctl">
-            <button type="button" class="link dish-btn" data-dish-feed title="Click anywhere on the dish to add food">Feed the dish</button>
+            <button type="button" class:list={[buttonVariants({ variant: 'link', size: 'sm' }), 'dish-btn']} data-slot="button" data-dish-feed title="Click anywhere on the dish to add food">Feed the dish</button>
           </div>
         </div>
       </div>
 
+      <div class="nb-main">
+      <ul class="states" role="list" aria-label="States, and how many entries hold each">
+        {states.map((x) => (
+          <li><span class:list={[badgeVariants({ variant: 'outline' }), 'state']} data-slot="badge" data-state={stateKey(x.st)}>{x.st}</span><span class="cnt">{x.n}</span></li>
+        ))}
+      </ul>
       <ol class="nb-list" role="list">
         {lab.map((e, i) => (
-          <li class="entry settle" id={entryId(e.name)}>
+          <li class="entry settle" id={entryId(e.name)} data-entry={entryId(e.name)}>
             <span class="entry-mark" aria-hidden="true">{letters[i]}</span>
             <div class="entry-body">
               <div class="entry-top">
                 <h3 class="entry-name">{e.name}</h3>
-                <span class="tag" data-state={stateKey(e.state)}>{e.state}</span>
+                <span class:list={[badgeVariants({ variant: 'outline' }), 'state']} data-slot="badge" data-state={stateKey(e.state)}>{e.state}</span>
               </div>
               <p class="entry-desc">{e.desc}</p>
               <p class="entry-meta">
                 <span class="label">Stack</span>
-                <span class="entry-stack">{e.stack}</span>
+                <span class="entry-stack">{e.stack.split(' · ').map((t) => <span class={badgeVariants({ variant: 'secondary' })} data-slot="badge">{t}</span>)}</span>
               </p>
               {e.href && (
-                <a class="link entry-link" href={e.href} {...(isExternal(e.href) ? { rel: 'noopener' } : {})}>
+                <a class:list={[buttonVariants({ variant: 'outline', size: 'sm' }), 'entry-link']} data-slot="button" href={e.href} {...(isExternal(e.href) ? { rel: 'noopener' } : {})}>
                   {linkText(e.href)}<span class="sr-only">: {e.name}</span><span class="arrow" aria-hidden="true">{isExternal(e.href) ? "↗" : "→"}</span>
                 </a>
               )}
@@ -89,10 +102,11 @@ const labels = foods.map((f) => {
           </li>
         ))}
       </ol>
+      </div>
     </div>
 
     <div class="current settle">
-      <p class="label current-label"><span class="pulse" aria-hidden="true"></span>Currently</p>
+      <p class="label current-label"><span class="pulse" aria-hidden="true"></span>Currently<Stamp text="In design" ink="clay" tilt={-3} decorative class="current-stamp" /></p>
       <div class="current-body">
         <h3 id="now-title" class="current-title display">{now.title}</h3>
         <p class="current-desc">{now.desc}</p>
@@ -106,6 +120,50 @@ const labels = foods.map((f) => {
 
 <script>
   import '../../scripts/studio-dish';
+</script>
+
+<script>
+  // Reading and the dish answer each other: the entry in the middle of the screen, or the one
+  // pointed at or focused, lights its label in the dish; pointing at a label lights its entry.
+  const lab = document.getElementById('lab');
+  if (lab) {
+    const chips = new Map<string, HTMLElement>();
+    lab.querySelectorAll<HTMLElement>('.chip[data-for]').forEach((c) => chips.set(c.dataset.for!, c));
+    const entries = Array.from(lab.querySelectorAll<HTMLElement>('[data-entry]'));
+    let reading: string | null = null;
+    let pointed: string | null = null;
+    const paint = () => {
+      const on = pointed ?? reading;
+      chips.forEach((c, id) => (id === on ? c.setAttribute('data-active', '') : c.removeAttribute('data-active')));
+      entries.forEach((e) => (e.dataset.entry === on ? e.setAttribute('data-active', '') : e.removeAttribute('data-active')));
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (es) => {
+          for (const e of es) if (e.isIntersecting) reading = (e.target as HTMLElement).dataset.entry ?? null;
+          paint();
+        },
+        { rootMargin: '-45% 0px -45% 0px' },
+      );
+      entries.forEach((e) => io.observe(e));
+      // Leaving the list (above or below) clears the reading mark.
+      const list = lab.querySelector('.nb-list');
+      if (list) new IntersectionObserver(([e]) => { if (!e.isIntersecting) { reading = null; paint(); } }).observe(list);
+    }
+    const point = (id: string | null) => { pointed = id; paint(); };
+    entries.forEach((e) => {
+      e.addEventListener('pointerenter', () => point(e.dataset.entry ?? null));
+      e.addEventListener('pointerleave', () => point(null));
+      e.addEventListener('focusin', () => point(e.dataset.entry ?? null));
+      e.addEventListener('focusout', () => point(null));
+    });
+    chips.forEach((c, id) => {
+      c.addEventListener('pointerenter', () => point(id));
+      c.addEventListener('pointerleave', () => point(null));
+      c.addEventListener('focus', () => point(id));
+      c.addEventListener('blur', () => point(null));
+    });
+  }
 </script>
 
 <style>
@@ -155,6 +213,8 @@ const labels = foods.map((f) => {
   .down .chip { top: calc(7px + var(--lead)); transform: translateX(var(--shift)); }
   .chip:hover { border-color: var(--ink); color: var(--ink); background: var(--studio-2); }
   .chip:focus-visible { outline-offset: 2px; }
+  /* A thumb sized hit area around a small chip, invisible, so the dish stays uncrowded. */
+  @media (pointer: coarse) { .chip { overflow: visible; } .chip::after { content: ''; position: absolute; inset: -10px -4px; } }
 
   .crumb .mark { left: -5px; top: -5px; width: 10px; height: 10px; }
   /* Chips beside their flake (left/right): a short horizontal leader, the chip centred on it. */
@@ -170,10 +230,7 @@ const labels = foods.map((f) => {
      is live. The box is at least 24 px tall for the thumb (the underline stays a hairline). */
   .dish-ctl { position: absolute; right: 0; bottom: -36px; display: flex; visibility: hidden; }
   .frame:has(.dish[data-state='live']) .dish-ctl { visibility: visible; }
-  .dish-btn {
-    margin: 0; padding: 0; min-height: 24px; background: none; border: 0;
-    font: 600 var(--step--1)/1.3 var(--f-sans); cursor: pointer;
-  }
+  .dish-btn { padding-inline: 0; }
 
   /* Poster capture (?studio-capture=lab, see src/studio/gpu/mount.ts): the studio hides every
      child of the frame; the dish canvas must show, its labels and controls must not. */
@@ -181,7 +238,25 @@ const labels = foods.map((f) => {
   :global(html[data-studio-capture]) .dish-foods,
   :global(html[data-studio-capture]) .dish-ctl { visibility: hidden !important; }
 
-  .nb-list { grid-column: 1; grid-row: 1; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .nb-main { grid-column: 1; grid-row: 1; min-width: 0; }
+  .nb-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+
+  /* The legend: what each state mark means, and how many entries hold it. */
+  .states { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; }
+  .states li { display: inline-flex; align-items: center; gap: 8px; }
+  .cnt { font: 500 var(--step--2)/1 var(--f-mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  /* Reading and the dish answer each other (script below): the entry being read lights its label. */
+  .chip[data-active] { background: var(--ink); color: var(--studio-2); border-color: var(--ink); }
+  .food:has(.chip[data-active]) .mark {
+    border-color: var(--neon); background: color-mix(in srgb, var(--neon) 25%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 22%, transparent), 0 0 18px var(--neon);
+  }
+  .food:has(.chip[data-active]) .mark::after { background: var(--ink); }
+  .mark { transition: box-shadow var(--t-med) var(--ease), border-color var(--t-med) var(--ease), background-color var(--t-med) var(--ease); }
+  .entry-mark { transition: color var(--t-fast) var(--ease); }
+  .entry[data-active] .entry-mark { color: var(--ink); }
+  .entry[data-active] .entry-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; text-decoration-color: var(--neon); }
 
   .entry {
     display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0 clamp(12px, 2vw, 28px);
@@ -199,27 +274,29 @@ const labels = foods.map((f) => {
   }
   .entry-desc { margin: 14px 0 0; max-width: 58ch; color: var(--ink-2); text-wrap: pretty; }
   .entry-meta { margin: 16px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
-  .entry-stack { font: 500 var(--step--1)/1.4 var(--f-sans); font-stretch: 88%; color: var(--ink-2); letter-spacing: 0.01em; }
-  .entry-link { display: inline-flex; align-items: baseline; gap: 6px; margin-top: 14px; font-size: var(--step--1); font-weight: 600; }
+  .entry-stack { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .entry-link { margin-top: 16px; }
   .entry-link .arrow { text-decoration: none; display: inline-block; transition: transform 0.3s var(--ease); }
   .entry-link:hover .arrow { transform: translate(2px, -2px); }
 
   /* Honest state marks, on the entry's tag and on its dish chip alike: a full dot for open
      source, half for in progress, a ring for a prototype, a dotted ring for learning in public.
      (The quiet tag, not a stamp: the stamps are kept for the routes and the record's NOW.) */
-  .tag { flex: none; }
-  .tag[data-state='in-progress']::before { background: conic-gradient(var(--neon) 0 50%, transparent 0); border: 1px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
-  .tag[data-state='prototype']::before { background: transparent; border: 1.5px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
-  .tag[data-state='learning-in-public']::before { background: transparent; border: 1.5px dotted var(--ink-2); box-shadow: none; width: 8px; height: 8px; }
+  .state { flex: none; gap: 7px; }
+  .state::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 30%, transparent); }
+  .state[data-state='in-progress']::before { background: conic-gradient(var(--neon) 0 50%, transparent 0); border: 1px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
+  .state[data-state='prototype']::before { background: transparent; border: 1.5px solid var(--neon); box-shadow: none; width: 8px; height: 8px; }
+  .state[data-state='learning-in-public']::before { background: transparent; border: 1.5px dotted var(--ink-2); box-shadow: none; width: 8px; height: 8px; }
 
   /* Currently: a wall card, lines rather than a fill so the studio shows through. */
   .current {
-    margin-top: clamp(72px, 9vw, 140px);
+    margin-top: clamp(56px, 7vw, 104px);
     display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 16px clamp(24px, 4vw, 64px);
     padding-top: clamp(24px, 3vw, 36px);
     border-top: 1px solid var(--ink);
   }
-  .current-label { margin: 0.9em 0 0; align-self: start; display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); }
+  .current-label { margin: 0.9em 0 0; align-self: start; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--ink-2); --stamp-size: 0.62rem; }
+  .current-label :global(.current-stamp) { margin-left: 6px; }
   .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--neon); }
   .pulse::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--neon); opacity: 0; }
   /* Starts when the card comes into view, runs twice (under five seconds of motion, a decorative
@@ -227,7 +304,7 @@ const labels = foods.map((f) => {
   .current:global(.in) .pulse::after { animation: nb-pulse 2.4s var(--ease) 0.6s 2; }
   :global(body[data-motion='paused']) .pulse::after { animation: none; }
   @keyframes nb-pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } .dish-canvas { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } .dish-canvas, .mark, .entry-mark { transition: none; } }
   .current-title { margin: 0; font-size: calc(var(--step-2) * 1.18); line-height: 1; max-width: 22ch; text-wrap: balance; }
   .current-desc { margin: 20px 0 0; max-width: 52ch; font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
   .current-also { display: inline-block; margin: 18px 0 0; font-weight: 600; }
@@ -236,13 +313,13 @@ const labels = foods.map((f) => {
     .nb-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
     .nb-stage { grid-column: 1; position: static; }
     .nb-stage .frame { width: min(100%, 440px); }
-    .nb-list { grid-column: 1; grid-row: 2; }
+    .nb-main { grid-column: 1; grid-row: 2; }
     .current { grid-template-columns: minmax(0, 1fr); }
     .current-label { margin: 0; }
   }
   @media (max-width: 480px) {
     .entry { grid-template-columns: 1.6rem minmax(0, 1fr); }
-    .chip { font-size: 0.64rem; padding: 3px 9px; }
+    .chip { font-size: 0.75rem; padding: 3px 9px; }
     .food { --lead: 12px; }
   }
 </style>

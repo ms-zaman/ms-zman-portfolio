@@ -11,7 +11,7 @@ import * as web from '@typegpu/kit/web';
 import { d } from 'typegpu';
 import { SHOT_IDS, type ShotId } from '../contract.ts';
 import { LINEUP } from '../registry.ts';
-import { activeSlots, blend, camera, compose, progress, smooth, type Pose, type Rect } from './director.ts';
+import { activeSlots, camera, compose, progress, type Pose, type Rect } from './director.ts';
 import { place, type Placed, type Vec3 } from './layout.ts';
 import { createScene, type CloudFrame, type Pilot, type PilotFrame, type SceneOptions, type StudioScene } from './scene.ts';
 import { SLOTS, type SlotValue } from './schema.ts';
@@ -48,8 +48,14 @@ interface Tracked {
   neon: Vec3;
 }
 
-/** How fast the reader's place in the studio eases toward the scroll (1/s): settles in well under a second. */
-const FOLLOW = 7.5;
+/**
+ * The camera never dollies between pieces on screen: it holds one frame (glued to it, no easing,
+ * so the piece never lags or slides inside its frame) and cuts to the next once the reader's place
+ * passes the middle between them. The frame it holds carries [data-live]; every other frame shows
+ * its poster, so no frame is ever an empty wall and no piece ever sweeps in from the side.
+ * HOLD widens the switch point either way so a reader resting on the middle does not flicker.
+ */
+const HOLD = 0.08;
 /** The key light's direction, toward the light: up, left and in front of the pieces. */
 const KEY: Vec3 = [-0.5, 1.25, 0.5];
 /** Cursor nudges, radians: the key light and the camera. */
@@ -62,8 +68,13 @@ const PULSE_DECAY = 2.4;
 const DOTS_WIDE = 30_000;
 const DOTS_NARROW = 18_000;
 const DOTS_CAPTURE = 34_000;
-/** How far from their targets the dots start, metres; they settle within about two seconds. */
-const SCATTER = 0.8;
+/**
+ * How far from their targets the dots start, metres. 0: the cloud is seeded AT REST. The live
+ * studio takes over from the posters only after the hero's entrance, so by then the reader has
+ * already seen the assembled face on the poster; scattering it and flying it back in read as the
+ * page breaking and starting over. The dots still breathe and answer the cursor.
+ */
+const SCATTER = 0;
 
 const CAPTURE_STYLE = `
 html[data-studio-capture], html[data-studio-capture] body { overflow: hidden !important; height: 100% !important; scroll-behavior: auto !important; }
@@ -133,6 +144,10 @@ export function mount(options: MountOptions): Mounted {
   const cloudSpec = cloudSlot >= 0 ? LINEUP[cloudSlot].cloud : undefined;
   const cloudCaptured = !!captured && !!cloudSpec && captured.dataset.shot === cloudSpec.id;
   let cloudReady = false;
+  /** The cloud's build has finished, well or badly; the studio does not go live before this. */
+  let cloudSettled = !cloudSpec;
+  /** scene.drawn when the cloud was uploaded: going live waits for two frames drawn with it. */
+  let cloudDrawnAt = 0;
   let cloudTime = 0;
   let cloudSeed: number | null = null;
   /** The capture's "ready" mark, held until the cloud has been uploaded and seeded. */
@@ -154,7 +169,8 @@ export function mount(options: MountOptions): Mounted {
           { rootMargin: '120px 0px' },
         );
   let time = 0;
-  let place01 = -1; // the reader's eased place in the studio (index into `tracked` + progress)
+  let liveAt = -1; // index into `tracked` of the frame the camera holds
+  let liveEl: HTMLElement | null = null;
   let pulse = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, px: 0, py: 0, on: false };
   let scale = 0.7;
@@ -280,26 +296,20 @@ export function mount(options: MountOptions): Mounted {
         pose = compose(s, { left: vw * 0.25, top: vh * 0.2, width: vw * 0.5, height: vh * 0.6 }, vw, vh);
         neon = s.neon;
       } else {
-        readRects(Math.max(0, Math.floor(place01)));
+        readRects(Math.max(0, liveAt));
         const target = captured ? 0 : placeNow();
-        if (place01 < 0) place01 = target;
-        else {
-          place01 += (target - place01) * (1 - Math.exp(-step * FOLLOW));
-          if (Math.abs(target - place01) < 0.0004) place01 = target;
+        // Cut, with a little hold either side of the middle so resting there never flickers
+        if (liveAt < 0 || liveAt >= tracked.length) liveAt = Math.round(target);
+        else if (target > liveAt + 0.5 + HOLD || target < liveAt - 0.5 - HOLD) liveAt = Math.round(target);
+        liveAt = Math.min(Math.max(liveAt, 0), tracked.length - 1);
+        const a = tracked[liveAt];
+        if (a.el !== liveEl) {
+          liveEl?.removeAttribute('data-live');
+          a.el.setAttribute('data-live', '');
+          liveEl = a.el;
         }
-        const i = Math.min(Math.floor(place01), tracked.length - 1);
-        const f = Math.min(Math.max(place01 - i, 0), 1);
-        const a = tracked[i];
-        const poseA = compose(a.slot, a.rect, vw, vh);
-        const b = tracked[i + 1];
-        if (b && f > 0) {
-          const e = smooth(f);
-          pose = blend(poseA, compose(b.slot, b.rect, vw, vh), e);
-          neon = [0, 1, 2].map((c) => a.neon[c] + (b.neon[c] - a.neon[c]) * e) as Vec3;
-        } else {
-          pose = poseA;
-          neon = a.neon;
-        }
+        pose = compose(a.slot, a.rect, vw, vh);
+        neon = a.neon;
       }
 
       // The cursor: eased, and still while frozen
@@ -402,9 +412,11 @@ export function mount(options: MountOptions): Mounted {
       cloudSeed = captured ? 0 : SCATTER;
       cloudTime = 0;
       cloudReady = true;
+      cloudDrawnAt = stage.drawn;
     } catch (error) {
       console.warn('[studio] the particle cloud stays off:', error);
     } finally {
+      cloudSettled = true;
       captureReady?.();
       captureReady = undefined;
     }
@@ -460,7 +472,10 @@ export function mount(options: MountOptions): Mounted {
     onFrame: (stage, frame) => {
       if (destroyed) return;
       adapt(stage.scene, frame.dt);
-      if (live || stage.scene.drawn < 2) return;
+      // Not live until the portrait is in its frames too: going live without it showed an empty
+      // plinth where the poster had shown his face.
+      if (live || stage.scene.drawn < 2 || !cloudSettled) return;
+      if (cloudReady && stage.scene.drawn < cloudDrawnAt + 2) return;
       live = true;
       onLive();
       if (captured) {
@@ -553,6 +568,8 @@ export function mount(options: MountOptions): Mounted {
       destroyed = true;
       clearTimeout(measureTimer);
       for (const fn of cleanups) fn();
+      liveEl?.removeAttribute('data-live');
+      liveEl = null;
       hosted.destroy();
     },
   };

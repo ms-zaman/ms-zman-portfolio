@@ -8,6 +8,7 @@
 import Analytics from '../components/Analytics.astro';
 import Clarity from '../components/Clarity.astro';
 import '../styles/studio.css';
+import '../styles/ui.css';
 
 interface Props { title?: string; description?: string }
 const {
@@ -81,11 +82,7 @@ const jsonLd = {
       import '../scripts/studio';
     </script>
     <script>
-      const els = document.querySelectorAll('.settle');
-      if ('IntersectionObserver' in window && els.length) {
-        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-        els.forEach((el) => io.observe(el));
-      } else els.forEach((el) => el.classList.add('in'));
+      import '../scripts/settle';
     </script>
   </body>
 </html>

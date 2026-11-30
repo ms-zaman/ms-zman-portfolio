@@ -29,12 +29,12 @@ const postsForSearch = sortedPosts.map((post) => ({
   ogDescription="Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment."
   canonicalPath="/blog"
 >
-  <div class="[ blog-page ] [ wrapper ]">
-    <header class="page-header">
-      <h1 class="page-title">Thoughts & Engineering</h1>
-      <p class="page-subtitle">
-        Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment.
-      </p>
+  <div class="wrap">
+    <header class="room-head">
+      <span class="no">Writing</span>
+      <h1>Thoughts &amp; <em>Engineering</em></h1>
+      <span class="note">{sortedPosts.length} articles, newest first</span>
+      <p class="lede">Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment.</p>
     </header>
 
     <BlogSearch client:visible posts={postsForSearch} />

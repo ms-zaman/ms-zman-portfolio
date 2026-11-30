@@ -37,13 +37,18 @@ const warn = (error: unknown) => {
   console.warn('[studio] keeping the posters:', error);
 };
 
-/** Resolves after `load`, then an idle moment, so nothing here competes with first paint. */
+/** The hero's entrance (Hero.astro) runs this long from navigation start; the stage never takes over during it. */
+const ENTRANCE_MS = 1700;
+
+/** Resolves after `load`, an idle moment and the hero's entrance, so nothing here competes with first paint. */
 function settled(): Promise<void> {
   return new Promise((resolve) => {
+    const wait = Math.max(0, ENTRANCE_MS - performance.now());
+    const done = () => setTimeout(resolve, wait);
     const idle = () =>
       'requestIdleCallback' in window
-        ? window.requestIdleCallback(() => resolve(), { timeout: 2000 })
-        : setTimeout(resolve, 200);
+        ? window.requestIdleCallback(done, { timeout: 2000 })
+        : setTimeout(done, 200);
     if (document.readyState === 'complete') idle();
     else window.addEventListener('load', idle, { once: true });
   });
