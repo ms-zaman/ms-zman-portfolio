@@ -14,9 +14,15 @@ export const person = {
   city: 'Dhaka',
   tz: 'GMT+6',
   coords: '23.81° N · 90.41° E',
-  status: 'Open to roles and projects',
-  headline: 'I build products for the web and ship them.',
-  intro: '5+ years of production WordPress. Lately: a WooCommerce store I built and run, my own plugin on WordPress.org, and the releases of a plugin on 10,000+ sites that now has an MCP server for AI assistants.',
+  /** The header byline. `role` stays the plain job title for search and the markdown twins. */
+  byline: 'Developer, builder, lifelong learner',
+  status: 'Available for opportunities',
+  headline: 'I build digital products and bring ideas to life.',
+  intro: "I'm a developer with a builder's mindset, creating digital experiences across web and mobile while exploring product thinking, design, and growth.",
+  focus: ['Web', 'Mobile', 'Product', 'Growth'],
+  motto: 'Ideas are everywhere. I enjoy turning them into something real.',
+  /** The facts behind the intro, kept under it so the claims stay sourced. */
+  proof: '5+ years of production WordPress. Lately: a WooCommerce store I built and run, my own plugin on WordPress.org, and the releases of a plugin on 10,000+ sites that now has an MCP server for AI assistants.',
   resume: '/Sharfuzzaman-Resume.pdf',
   email: 'dev.mszaman@gmail.com',
   whatsapp: 'https://wa.me/8801764121252',

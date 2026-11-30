@@ -10,6 +10,8 @@ const h2 = 'text-xl font-bold tracking-[-0.01em]';
 <div class="flex flex-col gap-12">
   <section aria-label="About">
     <p class="max-w-[60ch] text-lg leading-relaxed text-pretty md:text-xl">{person.intro}</p>
+    <ul class="mt-4 flex flex-wrap gap-1.5" role="list" aria-label="Focus">{person.focus.map((t) => <li><span class={badgeVariants({ variant: 'secondary' })} data-slot="badge">{t}</span></li>)}</ul>
+    <p class="mt-5 max-w-[65ch] leading-relaxed text-pretty text-muted-foreground">{person.proof}</p>
     <div class="mt-6 rounded-md border bg-muted px-4 py-3">
       <p class="text-sm"><span class="font-semibold">Now:</span> <span class="font-semibold">{now.title}.</span> <span class="text-muted-foreground">{now.desc}</span> <a href={now.alsoHref} class="text-primary underline-offset-2 hover:underline">{now.also}</a></p>
     </div>
