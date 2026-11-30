@@ -18,8 +18,8 @@ export const person = {
   byline: 'Developer, builder, lifelong learner',
   status: 'Available for opportunities',
   headline: 'I build digital products and bring ideas to life.',
-  intro: "I'm a developer with a builder's mindset, creating digital experiences across web and mobile while exploring product thinking, design, and growth.",
-  focus: ['Web', 'Mobile', 'Product', 'Growth'],
+  intro: "I'm a developer with a builder's mindset, creating digital experiences for the web while exploring product thinking, design, and growth.",
+  focus: ['WordPress', 'Web', 'Product', 'Growth'],
   motto: 'Ideas are everywhere. I enjoy turning them into something real.',
   /** The facts behind the intro, kept under it so the claims stay sourced. */
   proof: '5+ years of production WordPress. Lately: a WooCommerce store I built and run, my own plugin on WordPress.org, and the releases of a plugin on 10,000+ sites that now has an MCP server for AI assistants.',
