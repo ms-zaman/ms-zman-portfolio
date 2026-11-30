@@ -1,0 +1,151 @@
+---
+/**
+ * SiteLayout: every page (home, blog, posts, 404). The Plugin Listing world: white ground, one
+ * blue, Hanken Grotesk, shadcn/ui throughout. No canvas and no WebGPU anywhere.
+ */
+import type { ImageMetadata } from 'astro';
+import { Font } from 'astro:assets';
+import Analytics from '../components/Analytics.astro';
+import Clarity from '../components/Clarity.astro';
+import TopBar from '../components/site/TopBar.astro';
+import Footer from '../components/site/Footer.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  canonicalPath?: string;
+  ogImage?: string | ImageMetadata;
+  /** Path of this page's markdown twin, e.g. `/index.md` or `/blog/some-post.md`. */
+  markdownPath?: string;
+  /** Keep this page out of search indexes (the 404). */
+  noindex?: boolean;
+  /** The homepage: emits the Person graph the posts link to by @id. */
+  home?: boolean;
+  /** Present only on a post: drives the BlogPosting structured data. */
+  article?: {
+    title: string;
+    description: string;
+    date: Date;
+    tags: string[];
+    readTime: string;
+    wordCount: number;
+  };
+}
+
+const {
+  title = 'Sharfuzzaman · WordPress Developer | WooCommerce, Plugins & MCP',
+  description = 'Sharfuzzaman is a WordPress developer in Dhaka, Bangladesh who builds and ships products: WooCommerce stores, WordPress.org plugins and MCP integrations. 5+ years in production.',
+  ogTitle = title,
+  ogDescription = description,
+  canonicalPath = '/',
+  ogImage = '/og.jpg',
+  markdownPath,
+  noindex = false,
+  home = false,
+  article,
+} = Astro.props;
+
+const site = Astro.site ?? new URL('https://sharfuzzaman.com');
+const canonicalURL = new URL(canonicalPath, site);
+const ogImageSrc = typeof ogImage === 'string' ? ogImage : ogImage.src;
+const ogImageWidth = typeof ogImage === 'string' ? undefined : ogImage.width;
+const ogImageHeight = typeof ogImage === 'string' ? undefined : ogImage.height;
+const ogImageURL = new URL(ogImageSrc, site);
+const markdownURL = markdownPath ? new URL(markdownPath, site).href : null;
+
+const personLd = home && {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  '@id': `${site.origin}/#person`,
+  name: 'Sharfuzzaman',
+  alternateName: 'MS Zaman',
+  url: site.origin,
+  jobTitle: 'WordPress Developer',
+  description,
+  sameAs: ['https://github.com/ms-zaman', 'https://www.linkedin.com/in/sharfuzzaman/'],
+  knowsAbout: [
+    'WordPress', 'WooCommerce', 'WordPress Plugin Development', 'Model Context Protocol (MCP)', 'PHP',
+    'Elementor', 'Gutenberg', 'WordPress Block Themes', 'Web Performance', 'Astro', 'React',
+  ],
+  worksFor: { '@type': 'Organization', name: 'Startise' },
+  seeks: { '@type': 'Demand', name: 'Remote WordPress developer role or a well defined project' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Dhaka', addressCountry: 'BD' },
+};
+
+// "6 min read" -> "PT6M" for schema.org; the human string stays in the UI.
+const readMinutes = article?.readTime.match(/\d+/)?.[0];
+const articleLd = article && {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  '@id': `${canonicalURL.href}#post`,
+  headline: article.title,
+  description: article.description,
+  datePublished: article.date.toISOString(),
+  dateModified: article.date.toISOString(),
+  author: { '@type': 'Person', '@id': `${site.origin}/#person`, name: 'Sharfuzzaman', url: site.origin },
+  publisher: { '@id': `${site.origin}/#person` },
+  isPartOf: { '@id': `${site.origin}/#website` },
+  mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalURL.href },
+  url: canonicalURL.href,
+  image: ogImageURL.href,
+  keywords: article.tags,
+  wordCount: article.wordCount,
+  inLanguage: 'en',
+  ...(readMinutes ? { timeRequired: `PT${readMinutes}M` } : {}),
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Sharfuzzaman" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+    <link rel="canonical" href={canonicalURL} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImageURL} />
+    {ogImageWidth && <meta property="og:image:width" content={ogImageWidth.toString()} />}
+    {ogImageHeight && <meta property="og:image:height" content={ogImageHeight.toString()} />}
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="Sharfuzzaman" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:image" content={ogImageURL} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Agent discovery: markdown twins, the API catalog and llms.txt. -->
+    {markdownURL && <link rel="alternate" type="text/markdown" href={markdownURL} />}
+    <link rel="api-catalog" href="/.well-known/api-catalog" />
+    <link rel="describedby" type="text/plain" href="/llms.txt" />
+    {personLd && <script type="application/ld+json" set:html={JSON.stringify(personLd)} is:inline></script>}
+    {articleLd && <script type="application/ld+json" set:html={JSON.stringify(articleLd)} is:inline></script>}
+    <Font cssVariable="--font-hanken" preload />
+    <Font cssVariable="--font-geist-mono" preload />
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+    <link rel="dns-prefetch" href="https://www.clarity.ms" />
+    <Analytics />
+    <Clarity />
+  </head>
+  <body id="top">
+    <a
+      href="#content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-foreground focus:px-3 focus:py-2 focus:text-background"
+    >Skip to content</a>
+    <TopBar home={home} />
+    <main id="content">
+      <slot />
+    </main>
+    <Footer home={home} />
+  </body>
+</html>

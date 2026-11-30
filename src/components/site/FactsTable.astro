@@ -1,0 +1,88 @@
+---
+/**
+ * The meta box beside the details: the facts a plugin page lists at its side, read off
+ * site.ts (never typed in here): status, local time, last release, installs, packs, users,
+ * years. Then the direct lines.
+ */
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import { buttonVariants } from '@/components/ui/button';
+import { person, numbers, releases } from '../../data/site';
+
+const [years, installs, packs, users] = numbers;
+const last = releases[0];
+const rows: { k: string; v: string; sub?: string; href?: string; mono?: boolean }[] = [
+  { k: 'Last release', v: last.date, sub: last.what, href: last.href, mono: true },
+  { k: 'Active installs', v: installs.n, sub: installs.l, mono: true },
+  { k: 'Template packs', v: packs.n, sub: packs.l, mono: true },
+  { k: 'Templately', v: users.n, sub: users.l, mono: true },
+  { k: 'Experience', v: years.n, sub: years.l, mono: true },
+];
+const lines = [
+  { k: 'WhatsApp', href: person.whatsapp, external: true },
+  { k: 'LinkedIn', href: person.linkedin, external: true },
+  { k: 'GitHub', href: person.github, external: true },
+];
+---
+<aside aria-label="Facts" class="flex flex-col gap-6 lg:sticky lg:top-24">
+  <div class="overflow-hidden rounded-md border">
+    <Table>
+      <TableBody>
+        <TableRow className="hover:bg-transparent">
+          <TableCell className="py-3 whitespace-nowrap text-muted-foreground">Status</TableCell>
+          <TableCell className="py-3 text-right font-semibold whitespace-normal">
+            <span class="mr-1.5 inline-block size-2 rounded-full bg-success align-middle" aria-hidden="true"></span>{person.status}
+          </TableCell>
+        </TableRow>
+        <TableRow className="hover:bg-transparent">
+          <TableCell className="py-3 whitespace-nowrap text-muted-foreground">Local time</TableCell>
+          <TableCell className="py-3 text-right font-semibold"><span class="font-mono tabular" data-dhaka-time></span> <span class="font-normal text-muted-foreground">{person.city}, {person.tz}</span></TableCell>
+        </TableRow>
+        {rows.map((r) => (
+          <TableRow className="hover:bg-transparent">
+            <TableCell className="py-3 align-top whitespace-nowrap text-muted-foreground">{r.k}</TableCell>
+            <TableCell className="py-3 text-right whitespace-normal">
+              <span class:list={['block font-semibold', { 'font-mono tabular': r.mono }]}>{r.v}</span>
+              {r.sub && (r.href
+                ? <a href={r.href} class="text-xs text-primary underline-offset-2 hover:underline" target="_blank" rel="noopener">{r.sub}<span class="sr-only"> (opens in a new tab)</span></a>
+                : <span class="block text-xs text-muted-foreground">{r.sub}</span>)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </div>
+
+
+  <div class="hidden rounded-md border p-4 lg:block">
+    <p class="text-sm font-semibold">Direct lines</p>
+    <div class="mt-3 flex items-center justify-between gap-3">
+      <a href={`mailto:${person.email}`} class="min-w-0 truncate text-sm text-primary underline-offset-2 hover:underline">{person.email}</a>
+      <button type="button" class={buttonVariants({ variant: 'outline', size: 'sm' })} data-slot="button" data-copy={person.email}>Copy</button>
+    </div>
+    <p class="sr-only" aria-live="polite" data-copy-state></p>
+    <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {lines.map((l) => <li><a href={l.href} class="text-primary underline-offset-2 hover:underline" target="_blank" rel="noopener">{l.k}<span class="sr-only"> (opens in a new tab)</span></a></li>)}
+    </ul>
+  </div>
+</aside>
+
+<script>
+  // Dhaka's local time, so a reader in another zone sees when a reply can come.
+  const out = document.querySelector<HTMLElement>('[data-dhaka-time]');
+  const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' });
+  const tick = () => { if (out) out.textContent = fmt.format(new Date()); };
+  tick();
+  setInterval(tick, 30_000);
+
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const state = document.querySelector<HTMLElement>('[data-copy-state]');
+  let reset = 0;
+  copy?.addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(copy.dataset.copy ?? ''); ok = true; } catch { ok = false; }
+    copy.textContent = ok ? 'Copied' : 'Select it';
+    if (state) state.textContent = ok ? 'Email address copied' : 'Copy failed, select the address instead';
+    clearTimeout(reset);
+    reset = window.setTimeout(() => { copy.textContent = 'Copy'; if (state) state.textContent = ''; }, 2200);
+  });
+</script>

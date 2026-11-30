@@ -1,0 +1,36 @@
+---
+/** The footer on every page: where else to find him, and the way back to the top. */
+import { Separator } from '@/components/ui/separator';
+import { person } from '../../data/site';
+
+interface Props { home?: boolean }
+const { home = false } = Astro.props;
+const elsewhere = [
+  { label: 'Email', href: `mailto:${person.email}` },
+  { label: 'LinkedIn', href: person.linkedin, external: true },
+  { label: 'GitHub', href: person.github, external: true },
+  { label: 'Résumé (PDF)', href: person.resume },
+  { label: 'Blog', href: '/blog' },
+];
+---
+<footer class="mt-20 border-t bg-muted">
+  <div class="mx-auto grid max-w-[1200px] gap-8 px-5 py-10 md:grid-cols-[1fr_auto] md:px-8">
+    <div>
+      <p class="font-bold">{person.name}</p>
+      <p class="mt-1 text-sm text-muted-foreground">{person.role} · {person.city}, {person.tz}</p>
+    </div>
+    <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Elsewhere">
+      {elsewhere.map((l) => (
+        <li>
+          <a href={l.href} class="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener' : undefined}>
+            {l.label}{l.external && <span class="sr-only"> (opens in a new tab)</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <Separator />
+  <div class="mx-auto flex max-w-[1200px] items-center justify-end px-5 py-5 text-xs text-muted-foreground md:px-8">
+    <a href={home ? '#top' : '/'} class="hover:text-foreground">{home ? 'Back to top' : 'Home'}</a>
+  </div>
+</footer>

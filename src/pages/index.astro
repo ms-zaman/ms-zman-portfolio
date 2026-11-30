@@ -1,35 +1,33 @@
 ---
 /**
- * Home (/) — Night Harbour. The harbour at night: a WebGPU sea in the hero,
- * the departures board of what shipped, four live products as buoys on one
- * current, then craft, expertise, lab, experience, gates and contact.
- * The blog/404 share the same tokens via BlogLayout.
+ * Home (/), exp/shadcn: "The Plugin Listing". The person presented the way a WordPress plugin
+ * is: a banner and an identity row, tabs for details, products, changelog and experience, and a
+ * facts table at the side; then the contact form. shadcn/ui throughout, no canvas.
  */
-import HarbourLayout from '../layouts/HarbourLayout.astro';
-import Nav from '../components/harbour/Nav.astro';
-import Hero from '../components/harbour/Hero.astro';
-import Departures from '../components/harbour/Departures.astro';
-import Work from '../components/harbour/Work.astro';
-import Craft from '../components/harbour/Craft.astro';
-import Expertise from '../components/harbour/Expertise.astro';
-import Lab from '../components/harbour/Lab.astro';
-import Experience from '../components/harbour/Experience.astro';
-import Gates from '../components/harbour/Gates.astro';
-import Contact from '../components/harbour/Contact.astro';
-import Footer from '../components/harbour/Footer.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ProfileHeader from '../components/site/ProfileHeader.astro';
+import FactsTable from '../components/site/FactsTable.astro';
+import ProfileTabs from '../components/site/ProfileTabs';
+import DetailsPane from '../components/site/DetailsPane.astro';
+import ProductsPane from '../components/site/ProductsPane.astro';
+import ChangelogPane from '../components/site/ChangelogPane.astro';
+import ExperiencePane from '../components/site/ExperiencePane.astro';
+import Contact from '../components/site/Contact.astro';
 ---
-<HarbourLayout>
-  <Nav home />
-  <main>
-    <Hero />
-    <Departures />
-    <Work />
-    <Craft />
-    <Expertise />
-    <Lab />
-    <Experience />
-    <Gates />
-    <Contact />
-  </main>
-  <Footer />
-</HarbourLayout>
+<SiteLayout home markdownPath="/index.md">
+  <ProfileHeader />
+  <div class="mx-auto grid max-w-[1200px] gap-10 px-5 pt-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+    <div class="order-2 min-w-0 lg:order-1">
+      <ProfileTabs client:load>
+        <DetailsPane slot="details" />
+        <ProductsPane slot="products" />
+        <ChangelogPane slot="changelog" />
+        <ExperiencePane slot="experience" />
+      </ProfileTabs>
+    </div>
+    <div class="order-1 lg:order-2 lg:pt-14">
+      <FactsTable />
+    </div>
+  </div>
+  <Contact />
+</SiteLayout>

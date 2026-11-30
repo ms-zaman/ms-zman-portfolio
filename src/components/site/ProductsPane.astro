@@ -1,0 +1,138 @@
+---
+/**
+ * Products tab: the four live cases, then what else was built, the template packs and the lab.
+ * Each case reads like a plugin's description: what it is, the readings, the screenshots
+ * (numbered, as a listing numbers them), the route to release, and the live link.
+ */
+import { badgeVariants } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { cases, craft, library, lab } from '../../data/site';
+
+const thumb = (src: string) => src.replace(/\/([^/]+)\.webp$/, '/thumb/$1-320.webp');
+const productImg: Record<string, string> = { Saasar: '/img/products/saasar-home.webp', Prostuti: '/img/products/prostuti-home.webp' };
+const packs = library.map(([name, href]) => ({ name, href, img: `/work/templately/${name.toLowerCase()}.webp` }));
+const h2 = 'text-xl font-bold tracking-[-0.01em]';
+---
+<div class="flex flex-col gap-14">
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title" class="sr-only">Selected work</h2>
+    <ol class="flex flex-col gap-12" role="list">
+      {cases.map((c, ci) => (
+        <li id={`product-${c.slug}`} class="scroll-mt-24">
+          <article aria-labelledby={`${c.slug}-name`} class="flex flex-col gap-5">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <h3 id={`${c.slug}-name`} class="text-2xl font-bold tracking-[-0.02em]">{c.name}</h3>
+              <span class={badgeVariants({ variant: 'outline' })} data-slot="badge">{c.tag}</span>
+            </div>
+            <p class="-mt-3 text-muted-foreground">{c.sub}</p>
+
+            <dl class="flex flex-wrap gap-x-8 gap-y-3">
+              {c.readings.map((r) => (
+                <div>
+                  <dt class="sr-only">{r.s}</dt>
+                  <dd class="flex items-baseline gap-2"><span class="font-mono text-2xl font-medium tabular">{r.b}</span><span class="text-sm text-muted-foreground">{r.s}</span></dd>
+                </div>
+              ))}
+            </dl>
+
+            <p class="max-w-[68ch] leading-relaxed text-pretty">{c.desc}</p>
+
+            <ul class="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0" aria-label={`${c.name} screenshots`}>
+              {c.shots.map((s, i) => (
+                <li class="w-[44%] shrink-0 snap-start sm:w-[200px] md:w-auto">
+                  <a href={s.src} target="_blank" rel="noopener" class="group relative block">
+                    <span class="block aspect-[9/10] overflow-hidden rounded-md border bg-muted">
+                      <img src={thumb(s.src)} alt={`${c.name}: ${s.label}`} width="320" height={Math.round(320 * Math.min(s.h / s.w, 10 / 9))} loading="lazy" decoding="async" class="size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]" />
+                    </span>
+                    <span class="mt-2 block text-sm"><span class="text-muted-foreground tabular">{i + 1}.</span> {s.label}<span class="sr-only"> (full size, opens in a new tab)</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <ol class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm" aria-label={`${c.name}: route to release`}>
+                {c.route.map((step, i) => (
+                  <li class="flex items-center gap-2">
+                    {i > 0 && <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />}
+                    <span class:list={[i === c.route.length - 1 ? 'font-semibold' : 'text-muted-foreground']}>{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <a href={c.href} target="_blank" rel="noopener" class:list={[buttonVariants({ variant: 'outline' }), 'shrink-0 self-start']} data-slot="button">
+                {c.linkLabel}<ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
+          </article>
+          {ci < cases.length - 1 && <Separator className="mt-12" />}
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section aria-labelledby="built-title" class="border-t pt-10">
+    <h2 id="built-title" class={h2}>Also built</h2>
+    <ul class="mt-5 divide-y border-y" role="list">
+      {craft.map((p) => (
+        <li class="grid gap-3 py-5 sm:grid-cols-[180px_minmax(0,1fr)_132px] sm:gap-6">
+          <div>
+            <h3 class="font-semibold">{p.name}</h3>
+            <p class="mt-1 text-xs leading-snug text-muted-foreground">{p.badge}</p>
+          </div>
+          <div class:list={[{ 'sm:col-span-2': !productImg[p.name] }]}>
+            <p class="text-sm leading-relaxed text-pretty">{p.desc}</p>
+            {p.href && (
+              <a href={p.href} target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline">{p.linkLabel}<ArrowUpRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>
+            )}
+          </div>
+          {productImg[p.name] && (
+            <span class="block aspect-[8/5] w-40 overflow-hidden rounded-sm border bg-muted sm:w-auto">
+              <img src={productImg[p.name]} alt={`${p.name}, home page`} width="800" height="500" loading="lazy" decoding="async" class="size-full object-cover object-top" />
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="packs-title" class="border-t pt-10">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="packs-title" class={h2}>Template packs</h2>
+      <p class="text-sm text-muted-foreground">A selection of the <span class="font-mono tabular">40+</span> packs I developed for Templately</p>
+    </div>
+    <ul class="-mx-5 mt-6 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-y-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5" role="list">
+      {packs.map((p) => (
+        <li class="w-[58%] shrink-0 snap-start sm:w-auto">
+          <a href={p.href} target="_blank" rel="noopener" class="group relative block">
+            <span class="block aspect-[800/460] overflow-hidden rounded-sm border bg-muted">
+              <img src={p.img} alt="" width="800" height="460" loading="lazy" decoding="async" class="size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]" />
+            </span>
+            <span class="mt-2 block text-sm font-medium group-hover:text-primary">{p.name}<span class="sr-only"> (opens in a new tab)</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="lab-title" class="border-t pt-10">
+    <h2 id="lab-title" class={h2}>Lab</h2>
+    <p class="mt-1 text-sm text-muted-foreground">Side projects, each labelled for what it is.</p>
+    <ul class="mt-5 divide-y border-y" role="list">
+      {lab.map((x) => (
+        <li class="grid gap-1.5 py-4 sm:grid-cols-[200px_1fr] sm:gap-6">
+          <div class="flex flex-wrap items-center gap-2">
+            {x.href
+              ? <a href={x.href} class="font-semibold text-primary underline-offset-2 hover:underline" {...(x.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{x.name}</a>
+              : <span class="font-semibold">{x.name}</span>}
+          </div>
+          <div>
+            <p class="text-sm leading-relaxed"><span class={badgeVariants({ variant: 'secondary' })} data-slot="badge">{x.state}</span> <span class="ml-1">{x.desc}</span></p>
+            <p class="mt-1 text-xs text-muted-foreground">{x.stack}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>

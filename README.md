@@ -1,101 +1,77 @@
 # Sharfuzzaman — WordPress Developer Portfolio
 
-A time- and weather-aware single-page portfolio with a WebGL "Sky" hero, built
-with Astro and a small amount of React.
+A single page portfolio staged as a photographer's studio ("Atelier", branch
+`exp/atelier`), plus a blog. Built with Astro; the sculptures are raymarched
+live with typegpu on capable devices and shown as rendered posters everywhere
+else.
 
 **Live:** [sharfuzzaman.com](https://sharfuzzaman.com)
 
----
-
-## Tech Stack
-
-- **Astro 6** — static site framework, islands architecture
-- **React 18** — used only where interactivity is needed (the WebGL hero + blog search)
-- **three.js / @react-three/fiber / @react-three/drei** — the hero's live weather scene
-- **Vanilla CSS (CUBE CSS)** — token-driven design system, no utility framework
-- **Inter / Inter Tight** — self-hosted, subset & preloaded via the Astro Fonts API
-- **Netlify Forms** — contact form handling (honeypot + AJAX, no-JS fallback)
-
-The hero renders the local time of day (a solar-position engine drives the sky
-palette and sun/moon arc) and live weather from Open-Meteo, with a WebGL scene
-for rain, snow, clouds, fog, and lightning. It degrades to a static poster under
-`prefers-reduced-motion`.
+See [ATELIER.md](./ATELIER.md) for the concept, the content rules and the
+design system.
 
 ---
 
-## Project Structure
+## Tech stack
+
+- **Astro 6** — static output, islands only where needed
+- **typegpu / @typegpu/sdf / @typegpu/kit** — the studio scene and the Notebook
+  dish, loaded by dynamic import behind a capability gate (`src/scripts/studio.ts`)
+- **React 18** — one island only: the blog search (`BlogSearch.jsx`, Fuse.js)
+- **Vanilla CSS** — tokens in `src/styles/studio.css`, component styles scoped
+  in each `.astro` file, the blog in `src/styles/studio-reading.css`
+- **Instrument Serif / Instrument Sans / Geist Mono** — self hosted in
+  `public/studio/fonts`, preloaded, `font-display: optional`
+- **Netlify Forms** — contact form (honeypot, AJAX with a no JS fallback)
+
+## Project structure
 
 ```
-├── src/
-│   ├── pages/
-│   │   ├── index.astro            # Homepage — the "Sky" portfolio
-│   │   ├── 404.astro              # Not-found page
-│   │   ├── design-library.astro   # Internal styleguide (noindex, not linked)
-│   │   └── blog/
-│   │       ├── index.astro        # Blog listing + search
-│   │       └── [slug].astro       # Blog post
-│   ├── layouts/
-│   │   ├── SkyLayout.astro         # Homepage shell (JSON-LD, sky engine)
-│   │   └── BlogLayout.astro        # Blog / 404 shell (view transitions)
-│   ├── components/
-│   │   ├── SkyNav.astro            # Site navigation
-│   │   ├── BlogSearch.jsx          # Fuse.js-powered blog search island
-│   │   ├── Clarity.astro           # Microsoft Clarity tag (both layouts)
-│   │   └── sky/
-│   │       ├── Hero.astro, WhatIDo.astro, Services.astro, …  # Page sections
-│   │       └── hero-sky/           # React Three Fiber weather hero island
-│   ├── scripts/
-│   │   ├── sky-engine.ts           # Solar position → sky palette / sun arc
-│   │   ├── weather.ts              # Open-Meteo fetch
-│   │   ├── resolve-condition.ts    # Weather + phase → visual condition
-│   │   ├── weather-css.ts          # Condition → CSS custom properties
-│   │   └── clarity.ts              # Clarity init, deferred to browser idle
-│   ├── styles/                     # CUBE CSS layers (tokens, base, composition, …)
-│   ├── blog/                       # Blog post content (Markdown)
-│   ├── images/                     # Bundled images (OG fallback)
-│   └── content.config.ts           # Content collections config
-├── public/
-│   ├── sky/                        # Hero textures (clouds, sky poster)
-│   ├── favicon.ico, apple-touch-icon.png, og.jpg
-│   └── robots.txt
-├── astro.config.mjs                # Integrations, fonts, WebGL vendor chunk
-├── netlify.toml                    # Netlify deploy config, redirects, headers
-└── package.json
+src/
+├── pages/
+│   ├── index.astro              # Home: the Atelier, nine sections
+│   ├── 404.astro                # Not found, in the studio
+│   ├── blog/index.astro         # Blog index + search
+│   ├── blog/[slug].astro        # Blog post
+│   └── *.md.ts, llms.txt.ts     # Markdown twins and llms.txt for agents
+├── layouts/
+│   ├── StudioLayout.astro       # Home shell: the GPU stage, JSON-LD
+│   └── BlogLayout.astro         # Reading room shell: blog, posts, 404
+├── components/studio/           # Nav, Footer, the sections, Stamp, Mark
+│   └── content.ts               # The only source of facts printed on the page
+├── studio/                      # The renderer: gpu/, sculptures/, dish/, clouds/
+├── scripts/                     # studio.ts (stage loader), flaps.ts, settle.ts, analytics
+├── styles/studio.css            # Design tokens and shared classes
+├── styles/studio-reading.css    # Blog, post and 404 styles
+└── blog/                        # Posts (Markdown)
+public/studio/                   # Fonts, posters (rendered from the same scene), portrait
+public/work/                     # Case study screenshots and their thumbnails
 ```
 
----
+`src/components/harbour`, `src/layouts/HarbourLayout.astro`, `src/styles/sky-*.css`,
+`src/scripts/sea.ts` and `public/harbour` belong to the Night Harbour concept on
+`main`. No page on this branch imports them; they can be removed when the
+Atelier is promoted (the `fonts` block in `astro.config.mjs` goes with them).
 
-## Getting Started
+## Getting started
+
+Node 24 (`.nvmrc`).
 
 ```bash
-# Install dependencies
 npm install
-
-# Start dev server
-npm run dev
-
-# Type-check (astro check)
-npm run check
-
-# Production build
-npm run build
-
-# Preview production build
-npm run preview
+npm run dev       # dev server
+npm run check     # astro check (types)
+npm run build     # production build to dist/
+npm run preview   # serve dist/
 ```
 
-**Dev previews:** override the hero with `?skyHour=<0-24>` (time of day) or
-`?skyWeather=<sunny|cloudy|drizzle|snow|overcast-night|drizzle-night|clear-night>`.
-
----
+Posters: `?studio-capture=<shot>` renders one sculpture for capture (see the
+engine notes in `src/studio/contract.ts`).
 
 ## Deployment
 
-Deployed on [Netlify](https://www.netlify.com/) with automatic builds from the
-`main` branch. See `netlify.toml` for build config, redirects, and security
+Netlify, automatic builds. See `netlify.toml` for build config, redirects and
 headers.
-
----
 
 ## License
 

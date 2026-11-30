@@ -1,23 +1,16 @@
 ---
-import BlogLayout from '../layouts/BlogLayout.astro';
+/** 404: plain, honest, and one step back to the home page or the writing. */
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { buttonVariants } from '@/components/ui/button';
 ---
-
-<BlogLayout
-  title="404 · Page Not Found"
-  description="The page you're looking for doesn't exist or has been moved."
-  canonicalPath="/404"
-  noindex={true}
->
-  <div class="[ notfound ] [ wrapper ]">
-    <p class="nf-code">404</p>
-    <h1 class="nf-title">Lost at sea</h1>
-    <p class="nf-text">This page doesn&apos;t exist or has been moved. The harbour is this way.</p>
-    <a class="nf-home" href="/">Back to the harbour <svg aria-hidden="true"><use href="#i-arrow" /></svg></a>
-  </div>
-</BlogLayout>
-
-<style>
-  .nf-home { display: inline-flex; align-items: center; gap: 14px; margin-top: 8px; padding: 14px 22px; border: 1px solid #2a7ae0; border-radius: 6px; background: var(--wake-btn); color: #fff; font-family: var(--display); font-size: 13.5px; letter-spacing: .2em; text-transform: uppercase; transition: background .3s; }
-  .nf-home:hover { background: var(--wake-btn-hi); }
-  .nf-home svg { width: 46px; height: 10px; }
-</style>
+<SiteLayout title="Page not found · Sharfuzzaman" description="This page does not exist or has been moved." canonicalPath="/404" noindex>
+  <section class="mx-auto max-w-[760px] px-5 py-24 md:px-8">
+    <p class="font-mono text-sm text-muted-foreground">404</p>
+    <h1 class="mt-2 text-[2rem] font-bold tracking-[-0.02em] sm:text-[2.5rem]">Page not found</h1>
+    <p class="mt-3 max-w-[48ch] text-muted-foreground">This page does not exist or has been moved.</p>
+    <div class="mt-8 flex flex-wrap gap-2.5">
+      <a class={buttonVariants({ size: 'lg' })} data-slot="button" href="/">Go to the home page</a>
+      <a class={buttonVariants({ size: 'lg', variant: 'outline' })} data-slot="button" href="/blog">Read the blog</a>
+    </div>
+  </section>
+</SiteLayout>
