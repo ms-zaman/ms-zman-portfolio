@@ -1,0 +1,30 @@
+---
+/**
+ * Changelog tab: every release, newest first, set the way a readme's changelog is, with the one
+ * thing still in design at the top, honestly marked as not shipped.
+ */
+import { badgeVariants } from '@/components/ui/badge';
+import { releases, next } from '../../data/site';
+---
+<section aria-labelledby="log-title">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 id="log-title" class="text-xl font-bold tracking-[-0.01em]">Changelog</h2>
+    <p class="text-sm text-muted-foreground">What went out, and the day it went out</p>
+  </div>
+  <ol class="mt-5 border-l pl-6" role="list">
+    <li class="relative pb-7">
+      <span class="absolute -left-[29px] top-1.5 size-2.5 rounded-full border-2 border-foreground bg-background" aria-hidden="true"></span>
+      <p class="text-sm text-muted-foreground">Next</p>
+      <p class="mt-1 font-semibold">{next.what} <span class={badgeVariants({ variant: 'outline' })} data-slot="badge">In design</span></p>
+      <p class="mt-0.5 text-sm text-muted-foreground">{next.note}</p>
+    </li>
+    {releases.map((r, i) => (
+      <li class="relative pb-7 last:pb-0">
+        <span class:list={['absolute -left-[29px] top-1.5 size-2.5 rounded-full', i === 0 ? 'bg-foreground' : 'bg-input']} aria-hidden="true"></span>
+        <p class="font-mono text-sm text-muted-foreground tabular"><time datetime={r.iso}>{r.date}</time></p>
+        <p class="mt-1 font-semibold">{r.what}</p>
+        <p class="mt-0.5 text-sm text-muted-foreground">{r.note} · <a href={r.href} target="_blank" rel="noopener" class="text-primary underline-offset-2 hover:underline">{r.where}<span class="sr-only"> (opens in a new tab)</span></a></p>
+      </li>
+    ))}
+  </ol>
+</section>

@@ -1,0 +1,32 @@
+---
+/** Experience tab: the three roles, newest first, readable as a CV. */
+import { badgeVariants } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { roles, person } from '../../data/site';
+---
+<section aria-labelledby="exp-title">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="exp-title" class="text-xl font-bold tracking-[-0.01em]">Experience</h2>
+    <a href={person.resume} class={buttonVariants({ variant: 'outline', size: 'sm' })} data-slot="button">Download the résumé (PDF)</a>
+  </div>
+  <ol class="mt-5 divide-y border-y" role="list">
+    {roles.map((r) => (
+      <li class="grid gap-2 py-6 md:grid-cols-[200px_1fr] md:gap-8">
+        <div>
+          <p class="font-mono text-sm text-muted-foreground tabular">{r.when}</p>
+          {r.now && <span class:list={[badgeVariants({ variant: 'secondary' }), 'mt-2']} data-slot="badge">Current</span>}
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">{r.role}, <span class="font-semibold">{r.co}</span></h3>
+          <p class="text-sm text-muted-foreground">{r.city}</p>
+          <p class="mt-3 max-w-[68ch] leading-relaxed">{r.desc}</p>
+          {r.points && (
+            <ul class="mt-3 flex max-w-[68ch] list-disc flex-col gap-1.5 pl-5 text-[0.9375rem] leading-relaxed text-muted-foreground marker:text-input">
+              {r.points.map((p) => <li>{p}</li>)}
+            </ul>
+          )}
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>

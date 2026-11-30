@@ -1,0 +1,131 @@
+---
+/**
+ * Get in touch: the form, set on shadcn fields. Netlify mechanics are exact and must not
+ * change: form name "contact", POST, data-netlify, the bot-field honeypot, a hidden form-name,
+ * and the fields name / email / project_type / message. project_type is four radios, none
+ * chosen in advance and none required. Without JS the native POST and the browser's own
+ * validation work; with JS the form validates itself (novalidate), shows its own hints, and
+ * submits in place with an announced result.
+ */
+import { buttonVariants } from '@/components/ui/button';
+import { inputClass } from '@/components/ui/input';
+import { textareaClass } from '@/components/ui/textarea';
+import { labelClass } from '@/components/ui/label';
+import { toggleVariants, choiceClass } from '@/components/ui/toggle';
+import { person, form } from '../../data/site';
+---
+<section id="contact" aria-labelledby="contact-title" class="mx-auto mt-16 max-w-[1200px] scroll-mt-20 px-5 md:px-8">
+  <div class="grid gap-10 border-t pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+    <div>
+      <h2 id="contact-title" class="text-[1.75rem] font-bold tracking-[-0.02em]">Get in touch</h2>
+      <p class="mt-3 max-w-[40ch] leading-relaxed text-pretty text-muted-foreground">{person.status}. Send a few lines about the role or the project, and I will answer by email.</p>
+      <p class="mt-5 text-sm">Or write to <a class="text-primary underline-offset-2 hover:underline" href={`mailto:${person.email}`}>{person.email}</a></p>
+    </div>
+
+    <form name={form.name} method="POST" data-netlify="true" data-netlify-honeypot="bot-field" data-contact-form class="rounded-md border p-5 md:p-6">
+      <input type="hidden" name="form-name" value={form.name} />
+      <p class="hidden"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
+
+      <div class="flex flex-col gap-6" data-fields>
+        <fieldset>
+          <legend class={labelClass} data-slot="label">I am writing about</legend>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {form.reasons.map((r) => (
+              <label class:list={[toggleVariants({ variant: 'outline', size: 'sm' }), choiceClass, 'h-auto min-h-9 px-3 py-1.5 whitespace-normal text-left']} data-slot="toggle">
+                <input type="radio" name="project_type" value={r} class="sr-only" />
+                <span>{r}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div class="grid gap-2" data-field>
+          <label class={labelClass} data-slot="label" for="cf-message">Message</label>
+          <textarea class:list={[textareaClass, 'min-h-36']} data-slot="textarea" id="cf-message" name="message" rows="6" placeholder="A few lines about the role or the project, the team and the stack" required aria-describedby="cf-message-hint"></textarea>
+          <p class="hidden text-sm text-destructive" id="cf-message-hint" data-hint>Please add a few lines.</p>
+        </div>
+
+        <div class="grid items-start gap-6 sm:grid-cols-2">
+          <div class="grid gap-2" data-field>
+            <label class={labelClass} data-slot="label" for="cf-name">Your name</label>
+            <input class={inputClass} data-slot="input" id="cf-name" name="name" type="text" autocomplete="name" placeholder="Jane Doe" required aria-describedby="cf-name-hint" />
+            <p class="hidden text-sm text-destructive" id="cf-name-hint" data-hint>Please add your name.</p>
+          </div>
+          <div class="grid gap-2" data-field>
+            <label class={labelClass} data-slot="label" for="cf-email">Email</label>
+            <input class={inputClass} data-slot="input" id="cf-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@company.com" required aria-describedby="cf-email-hint" />
+            <p class="hidden text-sm text-destructive" id="cf-email-hint" data-hint>Please add an email I can reply to.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button class={buttonVariants({ size: 'lg' })} data-slot="button" type="submit" data-send><span data-send-label>Send</span></button>
+          <p class="text-sm text-muted-foreground">The reply comes by email.</p>
+        </div>
+      </div>
+
+      <p class="mt-4 text-sm text-destructive" role="alert" data-err hidden>
+        That did not send. Please try again, or email <a class="underline" href={`mailto:${person.email}`}>{person.email}</a>.
+      </p>
+      <div role="status" tabindex="-1" data-sent hidden class="outline-none">
+        <p class="text-lg font-semibold">Thank you, it is on its way.</p>
+        <p class="mt-1 text-muted-foreground">I will reply to the email you gave.</p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  const fields = form?.querySelector<HTMLElement>('[data-fields]');
+  const btn = form?.querySelector<HTMLButtonElement>('[data-send]');
+  const btnLabel = form?.querySelector<HTMLElement>('[data-send-label]');
+  const err = form?.querySelector<HTMLElement>('[data-err]');
+  const sent = form?.querySelector<HTMLElement>('[data-sent]');
+  if (form) form.noValidate = true;
+
+  const controls = form ? Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[required], textarea[required]')) : [];
+  // A field's hint shows, and aria-invalid is set, only after the visitor has had a go at it.
+  const mark = (el: HTMLInputElement | HTMLTextAreaElement) => {
+    const ok = el.checkValidity();
+    if (ok) el.removeAttribute('aria-invalid'); else el.setAttribute('aria-invalid', 'true');
+    const hint = document.getElementById(el.id + '-hint');
+    if (!hint) return;
+    hint.classList.toggle('hidden', ok);
+    if (el.type === 'email') hint.textContent = el.validity.typeMismatch
+      ? 'That address looks incomplete. Please check it, for example you@company.com.'
+      : 'Please add an email I can reply to.';
+  };
+  controls.forEach((el) => {
+    el.addEventListener('blur', () => { if (el.value) mark(el); });
+    el.addEventListener('input', () => { if (el.hasAttribute('aria-invalid')) mark(el); });
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      controls.forEach(mark);
+      controls.find((el) => !el.checkValidity())?.focus();
+      return;
+    }
+    if (err) err.hidden = true;
+    const idle = btnLabel?.textContent ?? '';
+    if (btn) btn.disabled = true;
+    if (btnLabel) btnLabel.textContent = 'Sending';
+    try {
+      const body = new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString();
+      const res = await fetch(form.getAttribute('action') || location.pathname, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      if (fields) fields.hidden = true;
+      if (sent) { sent.hidden = false; sent.focus({ preventScroll: true }); }
+    } catch {
+      if (btn) btn.disabled = false;
+      if (btnLabel) btnLabel.textContent = idle;
+      if (err) err.hidden = false;
+    }
+  });
+</script>

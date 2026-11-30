@@ -1,6 +1,6 @@
 ---
-import BlogLayout from '../../layouts/BlogLayout.astro';
-import BlogSearch from '../../components/BlogSearch.jsx';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import BlogSearch from '../../components/site/BlogSearch';
 import { getCollection } from 'astro:content';
 
 // Fetch all blog posts at build time
@@ -22,21 +22,18 @@ const postsForSearch = sortedPosts.map((post) => ({
 }));
 ---
 
-<BlogLayout
+<SiteLayout
   title="Articles & Thoughts on Web Engineering · Sharfuzzaman"
   description="Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment."
-  ogTitle="Articles & Thoughts on Web Engineering · Sharfuzzaman"
-  ogDescription="Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment."
   canonicalPath="/blog"
 >
-  <div class="wrap">
-    <header class="room-head">
-      <span class="no">Writing</span>
-      <h1>Thoughts &amp; <em>Engineering</em></h1>
-      <span class="note">{sortedPosts.length} articles, newest first</span>
-      <p class="lede">Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment.</p>
+  <div class="mx-auto max-w-[880px] px-5 pt-12 md:px-8">
+    <header class="border-b pb-8">
+      <h1 class="text-[2rem] font-bold tracking-[-0.02em] sm:text-[2.5rem]">Writing</h1>
+      <p class="mt-2 max-w-[56ch] text-muted-foreground">Notes on frontend engineering, the things I build at work, and whatever I am digging into at the moment.</p>
     </header>
-
-    <BlogSearch client:visible posts={postsForSearch} />
+    <div class="mt-8">
+      <BlogSearch client:visible posts={postsForSearch} />
+    </div>
   </div>
-</BlogLayout>
+</SiteLayout>

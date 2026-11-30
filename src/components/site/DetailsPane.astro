@@ -1,0 +1,54 @@
+---
+/**
+ * Details tab, the listing's description: who he is in a paragraph, what he is working on, the
+ * six areas of work with their proof, how he ships, and the toolkit.
+ */
+import { badgeVariants } from '@/components/ui/badge';
+import { person, now, expertise, steps, toolkit } from '../../data/site';
+const h2 = 'text-xl font-bold tracking-[-0.01em]';
+---
+<div class="flex flex-col gap-12">
+  <section aria-label="About">
+    <p class="max-w-[60ch] text-lg leading-relaxed text-pretty md:text-xl">{person.intro}</p>
+    <div class="mt-6 rounded-md border bg-muted px-4 py-3">
+      <p class="text-sm"><span class="font-semibold">Now:</span> <span class="font-semibold">{now.title}.</span> <span class="text-muted-foreground">{now.desc}</span> <a href={now.alsoHref} class="text-primary underline-offset-2 hover:underline">{now.also}</a></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="areas-title">
+    <h2 id="areas-title" class={h2}>What I work on</h2>
+    <dl class="mt-5 grid gap-x-10 gap-y-7 md:grid-cols-2">
+      {expertise.map((a) => (
+        <div>
+          <dt class="font-semibold">{a.t}</dt>
+          <dd class="mt-1.5 text-[0.9375rem] leading-relaxed text-pretty text-muted-foreground">{a.d}</dd>
+          <dd class="mt-2 text-sm"><span class="text-muted-foreground">Proof:</span> {a.p}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section aria-labelledby="ship-title">
+    <h2 id="ship-title" class={h2}>How I ship</h2>
+    <ol class="mt-5 grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4" role="list">
+      {steps.map((s, i) => (
+        <li class:list={['bg-background p-4', { 'bg-muted': i === steps.length - 1 }]}>
+          <p class="font-semibold"><span class="mr-2 font-mono text-sm font-normal text-muted-foreground tabular">{i + 1}</span>{s.t}</p>
+          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{s.d}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section aria-labelledby="kit-title">
+    <h2 id="kit-title" class={h2}>Toolkit</h2>
+    <dl class="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+      {toolkit.map(([group, items]) => (
+        <div>
+          <dt class="text-sm font-semibold">{group}</dt>
+          <dd class="mt-2"><ul class="flex flex-wrap gap-1.5" role="list">{items.map((t) => <li><span class={badgeVariants({ variant: 'secondary' })} data-slot="badge">{t}</span></li>)}</ul></dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+</div>

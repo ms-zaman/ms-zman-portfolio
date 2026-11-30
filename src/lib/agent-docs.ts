@@ -3,7 +3,7 @@
  *
  * The homepage is assembled from a dozen Astro components, so there is no markdown source to
  * serve back for `Accept: text/markdown`. This module builds that source from the same arrays the
- * components render (src/components/studio/content.ts, the page's only fact source), so the
+ * components render (src/data/site.ts, the page's only fact source), so the
  * mirror cannot drift from the page: a change to content.ts changes both.
  *
  * Consumed by src/pages/index.md.ts and src/pages/llms.txt.ts.
@@ -28,7 +28,7 @@ import {
   roles,
   steps,
   toolkit,
-} from '../components/studio/content';
+} from '../data/site';
 
 export const SITE = 'https://sharfuzzaman.com';
 export const EMAIL = person.email;

@@ -1,30 +1,16 @@
 ---
-/**
- * 404, in the studio: an empty plinth under the violet tube (drawn in CSS, no
- * image and no GPU), and the way back.
- */
-import BlogLayout from '../layouts/BlogLayout.astro';
+/** 404: plain, honest, and one step back to the home page or the writing. */
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { buttonVariants } from '@/components/ui/button';
 ---
-
-<BlogLayout
-  title="404 · Page Not Found"
-  description="The page you're looking for doesn't exist or has been moved."
-  canonicalPath="/404"
-  noindex={true}
->
-  <div class="wrap nf">
-    <div>
-      <p class="nf-code">Error 404</p>
-      <h1 class="nf-title">Nothing on this <em>plinth.</em></h1>
-      <p class="nf-text">This page does not exist or has been moved. The studio is this way.</p>
-      <a class="btn primary" href="/">Back to the studio</a>
+<SiteLayout title="Page not found · Sharfuzzaman" description="This page does not exist or has been moved." canonicalPath="/404" noindex>
+  <section class="mx-auto max-w-[760px] px-5 py-24 md:px-8">
+    <p class="font-mono text-sm text-muted-foreground">404</p>
+    <h1 class="mt-2 text-[2rem] font-bold tracking-[-0.02em] sm:text-[2.5rem]">Page not found</h1>
+    <p class="mt-3 max-w-[48ch] text-muted-foreground">This page does not exist or has been moved.</p>
+    <div class="mt-8 flex flex-wrap gap-2.5">
+      <a class={buttonVariants({ size: 'lg' })} data-slot="button" href="/">Go to the home page</a>
+      <a class={buttonVariants({ size: 'lg', variant: 'outline' })} data-slot="button" href="/blog">Read the blog</a>
     </div>
-    <figure class="nf-plinth" aria-hidden="true">
-      <span class="tube"></span>
-      <span class="floor"></span>
-      <span class="top"></span>
-      <span class="face"></span>
-      <figcaption>No. 0, not on show</figcaption>
-    </figure>
-  </div>
-</BlogLayout>
+  </section>
+</SiteLayout>

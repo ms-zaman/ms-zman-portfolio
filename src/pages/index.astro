@@ -1,34 +1,33 @@
 ---
 /**
- * Home (/) — Atelier (experiment branch exp/atelier). A raymarched sculpture
- * studio on one fixed typegpu-kit canvas; the camera dollies past one
- * sculpture per section; the HTML is the wall text beside each piece.
+ * Home (/), exp/shadcn: "The Plugin Listing". The person presented the way a WordPress plugin
+ * is: a banner and an identity row, tabs for details, products, changelog and experience, and a
+ * facts table at the side; then the contact form. shadcn/ui throughout, no canvas.
  */
-import StudioLayout from '../layouts/StudioLayout.astro';
-import Nav from '../components/studio/Nav.astro';
-import Hero from '../components/studio/Hero.astro';
-import Work from '../components/studio/Work.astro';
-import Shipped from '../components/studio/Shipped.astro';
-import Craft from '../components/studio/Craft.astro';
-import Expertise from '../components/studio/Expertise.astro';
-import Notebook from '../components/studio/Notebook.astro';
-import Record from '../components/studio/Record.astro';
-import Protocol from '../components/studio/Protocol.astro';
-import Contact from '../components/studio/Contact.astro';
-import Footer from '../components/studio/Footer.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ProfileHeader from '../components/site/ProfileHeader.astro';
+import FactsTable from '../components/site/FactsTable.astro';
+import ProfileTabs from '../components/site/ProfileTabs';
+import DetailsPane from '../components/site/DetailsPane.astro';
+import ProductsPane from '../components/site/ProductsPane.astro';
+import ChangelogPane from '../components/site/ChangelogPane.astro';
+import ExperiencePane from '../components/site/ExperiencePane.astro';
+import Contact from '../components/site/Contact.astro';
 ---
-<StudioLayout>
-  <Nav />
-  <main id="content">
-    <Hero />
-    <Work />
-    <Shipped />
-    <Craft />
-    <Expertise />
-    <Record />
-    <Notebook />
-    <Protocol />
-    <Contact />
-  </main>
-  <Footer />
-</StudioLayout>
+<SiteLayout home markdownPath="/index.md">
+  <ProfileHeader />
+  <div class="mx-auto grid max-w-[1200px] gap-10 px-5 pt-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+    <div class="order-2 min-w-0 lg:order-1">
+      <ProfileTabs client:load>
+        <DetailsPane slot="details" />
+        <ProductsPane slot="products" />
+        <ChangelogPane slot="changelog" />
+        <ExperiencePane slot="experience" />
+      </ProfileTabs>
+    </div>
+    <div class="order-1 lg:order-2 lg:pt-14">
+      <FactsTable />
+    </div>
+  </div>
+  <Contact />
+</SiteLayout>

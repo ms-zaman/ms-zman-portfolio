@@ -1,8 +1,11 @@
 ---
-import BlogLayout from '../../layouts/BlogLayout.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
-import { person } from '../../components/studio/content';
+import { person } from '../../data/site';
 
 // Generate a static page for every blog post at build time
 export async function getStaticPaths() {
@@ -37,7 +40,7 @@ const wordCount = post.body
   : 0;
 ---
 
-<BlogLayout
+<SiteLayout
   title={`${post.data.title} · Sharfuzzaman`}
   description={post.data.description}
   ogTitle={post.data.title}
@@ -54,73 +57,65 @@ const wordCount = post.body
     wordCount,
   }}
 >
-  <article class="wrap post">
-    <p class="p-back-row">
-      <a href="/blog" class="p-back"><i aria-hidden="true">←</i>All articles</a>
-    </p>
+  <article class="mx-auto max-w-[760px] px-5 pt-10 md:px-8">
+    <a href="/blog" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />All articles</a>
 
-    <header class="p-head">
-      <p class="p-meta">
-        <time datetime={post.data.date.toISOString()}>{formattedDate}</time>
-        <span aria-hidden="true">·</span>
-        <span>{post.data.readTime}</span>
+    <header class="mt-6 border-b pb-6">
+      <p class="font-mono text-sm text-muted-foreground tabular">
+        <time datetime={post.data.date.toISOString()}>{formattedDate}</time> · {post.data.readTime}
       </p>
-      <h1 class="p-title">{post.data.title}</h1>
-      <ul class="p-tags" role="list" aria-label="Topics">
-        {post.data.tags.map((tag) => <li class="tag">{tag}</li>)}
+      <h1 class="mt-3 text-[2rem] font-bold leading-[1.1] tracking-[-0.02em] text-balance sm:text-[2.5rem]">{post.data.title}</h1>
+      <ul class="mt-4 flex flex-wrap gap-1.5" role="list" aria-label="Topics">
+        {post.data.tags.map((tag) => <li><span class={badgeVariants({ variant: 'secondary' })} data-slot="badge">{tag}</span></li>)}
       </ul>
     </header>
 
     {post.data.cover && (
-      <figure class="p-cover">
+      <figure class="mt-8 overflow-hidden rounded-md border">
         <Image
           src={post.data.cover}
           alt={post.data.coverAlt ?? ''}
           widths={[640, 960, 1536]}
-          sizes="(max-width: 1000px) 100vw, 960px"
+          sizes="(max-width: 800px) 100vw, 760px"
           loading="eager"
           fetchpriority="high"
         />
       </figure>
     )}
 
-    <div class="prose">
+    <div class="reading mt-8">
       <Content />
     </div>
 
-    {/* A reader who finishes a post used to hit nothing at all — no next post, no
-        author, no way to get in touch. This is the only place the blog can turn a
-        reader into a conversation, so it says who wrote it and offers both. */}
-    <footer class="p-end">
+    <footer class="mt-14 flex flex-col gap-8 border-t pt-8">
       {(newer || older) && (
-        <nav class="p-nav" aria-label="More articles">
+        <nav class="grid gap-3 sm:grid-cols-2" aria-label="More articles">
           {older && (
-            <a href={linkTo(older)} rel="prev">
-              <span class="dir"><span aria-hidden="true">← </span>Older</span>
-              <span class="t">{older.data.title}</span>
+            <a href={linkTo(older)} rel="prev" class="rounded-md border p-4 hover:border-primary">
+              <span class="inline-flex items-center gap-1 text-xs text-muted-foreground"><ArrowLeft className="size-3" strokeWidth={1.75} aria-hidden="true" />Older</span>
+              <span class="mt-1 block font-semibold">{older.data.title}</span>
             </a>
           )}
           {newer && (
-            <a class="next" href={linkTo(newer)} rel="next">
-              <span class="dir">Newer<span aria-hidden="true"> →</span></span>
-              <span class="t">{newer.data.title}</span>
+            <a href={linkTo(newer)} rel="next" class="rounded-md border p-4 text-right hover:border-primary sm:col-start-2">
+              <span class="inline-flex items-center gap-1 text-xs text-muted-foreground">Newer<ArrowRight className="size-3" strokeWidth={1.75} aria-hidden="true" /></span>
+              <span class="mt-1 block font-semibold">{newer.data.title}</span>
             </a>
           )}
         </nav>
       )}
 
-      <div class="p-author">
-        <p class="label">Written by</p>
-        <p class="name">{person.name}</p>
-        <p class="role">
-          WordPress developer who builds products for the web and ships them, in {person.city} ({person.tz}).
-          <strong>{person.status}.</strong>
-        </p>
-        <div class="ctas">
-          <a class="btn primary" href="/#contact">Get in touch</a>
-          <a class="btn" href={person.resume}>Résumé<span class="sr-only"> (PDF)</span></a>
+      <div class="flex flex-col gap-4 rounded-md bg-muted p-5 sm:flex-row sm:items-center">
+        <img src="/img/portrait.webp" alt="" width="200" height="200" class="size-14 rounded-md object-cover" loading="lazy" decoding="async" />
+        <div class="flex-1">
+          <p class="font-semibold">Written by {person.name}</p>
+          <p class="mt-0.5 text-sm text-muted-foreground">WordPress developer who builds products for the web and ships them, in {person.city} ({person.tz}). {person.status}.</p>
+        </div>
+        <div class="flex gap-2">
+          <a class={buttonVariants({ size: 'sm' })} data-slot="button" href="/#contact">Get in touch</a>
+          <a class={buttonVariants({ size: 'sm', variant: 'outline' })} data-slot="button" href={person.resume}>Résumé<span class="sr-only"> (PDF)</span></a>
         </div>
       </div>
     </footer>
   </article>
-</BlogLayout>
+</SiteLayout>
